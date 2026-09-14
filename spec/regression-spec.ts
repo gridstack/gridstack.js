@@ -1956,4 +1956,27 @@ describe('regression >', () => {
       expect(grid.opts.cellHeight).toBe(100);
     });
   });
+
+  describe('2575 transform scale (see e2e/transform-scale-drop.spec.ts for the drag itself) >', () => {
+    afterEach(() => {
+      document.getElementById('gs-cont')?.remove();
+    });
+
+    it('a probe that can measure nothing yields identity, never Infinity', () => {
+      const attached = document.createElement('div');
+      document.body.appendChild(attached);
+      const detached = document.createElement('div'); // like a hidden (collapsed) sub-grid we may now measure
+
+      for (const el of [attached, detached]) {
+        const t = Utils.getValuesFromTransformedElement(el);
+        // 1/0 used to give Infinity here, which multiplied into every drag coordinate:
+        // 'Infinity px' left/top and Infinity cell positions
+        expect(Number.isFinite(t.xScale)).toBe(true);
+        expect(Number.isFinite(t.yScale)).toBe(true);
+        expect(t.xScale).toBe(1);
+        expect(t.yScale).toBe(1);
+      }
+      attached.remove();
+    });
+  });
 });

@@ -726,9 +726,12 @@ export class Utils {
     const transformValues = transformReference.getBoundingClientRect();
     parent.removeChild(transformReference);
     transformReference.remove();
+    // 0 probe (detached/hidden/collapsed grid): use identity scale instead of Infinity #2575
+    const xScale = transformValues.width ? probeSize / transformValues.width : 1;
+    const yScale = transformValues.height ? probeSize / transformValues.height : 1;
     return {
-      xScale: probeSize / transformValues.width,
-      yScale: probeSize / transformValues.height,
+      xScale,
+      yScale,
       xOffset: transformValues.left,
       yOffset: transformValues.top,
     }

@@ -2661,10 +2661,11 @@ export class GridStack {
       // Match internal dragging: RTL layout coordinates start at the grid's right edge.
       const left = this.opts.rtl ? rect.right - helperRect.right : helperRect.left - rect.left;
       const top = helperRect.top - rect.top;
+      // screen px -> our (scaled) grid px
       const ui: DDUIData = {
         position: {
-          top: top * this.dragTransform.xScale,
-          left: left * this.dragTransform.yScale
+          top: top * this.dragTransform.yScale,
+          left: left * this.dragTransform.xScale
         }
       };
 
@@ -2681,8 +2682,8 @@ export class GridStack {
       if (node._temporaryRemoved) {
         // A drag preview outside the right edge is not a wider responsive layout.
         // Clamp before nodeBoundFix() can cache it and later override save().
-        node.x = Math.max(0, Math.min(this.getColumn() - node.w!, Math.round(left / cellWidth)));
-        node.y = Math.max(0, Math.round(top / cellHeight));
+        node.x = Math.max(0, Math.min(this.getColumn() - node.w!, Math.round(ui.position!.left / cellWidth)));
+        node.y = Math.max(0, Math.round(ui.position!.top / cellHeight));
         delete node.autoPosition;
         this.engine.nodeBoundFix(node);
         // coming in over a sub-grid that would take us (likely the one we just came out of) don't push it out of the way,
@@ -2692,8 +2693,8 @@ export class GridStack {
         if (sub) {
           // side by where we're measured from: the grabbed handle's center if any, else ours
           const drag = DDManager.dragElement, s = drag?._handleBox ? drag._dropShape(event) : undefined;
-          const cx = s ? (s.left + s.width / 2 - rect.left) / cellWidth : left / cellWidth + node.w! / 2;
-          const cy = s ? (s.top + s.height / 2 - rect.top) / cellHeight : top / cellHeight + node.h! / 2;
+          const cx = s ? (s.left + s.width / 2 - rect.left) * this.dragTransform.xScale / cellWidth : ui.position!.left / cellWidth + node.w! / 2;
+          const cy = s ? (s.top + s.height / 2 - rect.top) * this.dragTransform.yScale / cellHeight : ui.position!.top / cellHeight + node.h! / 2;
           const dx = (cx - (sub.x! + sub.w! / 2)) / sub.w!;
           const dy = (cy - (sub.y! + sub.h! / 2)) / sub.h!;
           if (Math.abs(dy) >= Math.abs(dx)) {
@@ -2828,6 +2829,8 @@ export class GridStack {
         // clear any marked for complete removal (Note: don't check _isAboutToRemove as that is cleared above - just do it)
         GridStack._itemRemoving(node.el!, false);
 
+        // measure our own scale before the first onDrag() #2575
+        this.dragTransform = Utils.getValuesFromTransformedElement(this.el);
         dd.on(el, 'drag', onDrag as DDCallback);
         // make sure this is called at least once when going fast #1578
         onDrag(event as MouseEvent, el, helper!);
@@ -3106,26 +3109,8 @@ export class GridStack {
     this.placeholder.gridstackNode = node;
     // console.log('_onStartMoving placeholder') // TEST
 
-    // if the element is inside a grid, it has already been scaled
-    // we can use that as a scale reference
-    if (node.grid?.el) {
-      this.dragTransform = Utils.getValuesFromTransformedElement(el);
-    }
-    // if the element is being dragged from outside (not from any grid)
-    // we use the grid as the transformation reference, since the helper is not subject to transformation
-    else if (this.placeholder && this.placeholder.closest('.grid-stack')) {
-      const gridEl = this.placeholder.closest('.grid-stack') as HTMLElement;
-      this.dragTransform = Utils.getValuesFromTransformedElement(gridEl);
-    }
-    // Fallback
-    else {
-      this.dragTransform = {
-        xScale: 1,
-        xOffset: 0,
-        yScale: 1,
-        yOffset: 0,
-      }
-    }
+    // positions are in OUR grid's (scaled) space, not the dragged item's #2575
+    this.dragTransform = Utils.getValuesFromTransformedElement(this.el);
 
     node.el = this.placeholder;
     node._lastUiPosition = ui.position!;
