@@ -770,14 +770,22 @@ export class GridStack {
     if (maxColumn > this.engine.defaultColumn) this.engine.defaultColumn = maxColumn;
     const column = this.getColumn();
     if (maxColumn > column) {
-      // if we're loading (from empty) into a smaller column, check for special responsive layout
-      if (this.engine.nodes.length === 0 && this.responseLayout) {
-        this.engine.nodes = items;
-        this.engine.columnChanged(maxColumn, column, this.responseLayout);
-        items = this.engine.nodes;
-        this.engine.nodes = [];
+      // if we're below our full layout (ex: at a breakpoint) lay them out the way going down to our column would, rather than
+      // clamping each one to fit, which brought a re-loaded layout back full width #2718. Scale from the column count save()
+      // hands back (our largest layout) not from how far the items happen to reach, so loading and re-loading agree.
+      // (on a scratch engine with copies, to leave ours and the caller's items alone)
+      const resp = this.opts.columnOpts;
+      const fullColumn = Math.max(this.engine._maxCachedColumn, resp?.columnMax || 0);
+      if (fullColumn > column || (this.engine.nodes.length === 0 && this.responseLayout)) {
+        const fromColumn = Math.max(maxColumn, fullColumn);
+        const layout = this.responseLayout || resp?.breakpoints?.find(b => b.c === column)?.layout || resp?.layout;
         delete this.responseLayout;
-      } else this.engine.cacheLayout(items, maxColumn, true);
+        this.engine.cacheLayout(items, fromColumn, true);
+        const Engine = this.engine.constructor as typeof GridStackEngine; // same (maybe custom) engine class as ours
+        const scratch = new Engine({column: fromColumn, mode: this.engine.mode, nodes: items.map(w => ({...w}))});
+        scratch.columnChanged(fromColumn, column, layout);
+        items = Utils.sort(scratch.nodes);
+      } else this.engine.cacheLayout(items, maxColumn, true); // at our full size: keep the wider layout to scale back up to #1471
     }
 
     // if given a different callback, temporally set it as global option so creating will use it

@@ -1746,4 +1746,73 @@ describe('regression >', () => {
       expect(DDManager.dropElement).toBe(mainDrop());
     });
   });
+
+  describe('2718 re-loading a saved layout at a small breakpoint >', () => {
+    beforeEach(() => {
+      document.body.insertAdjacentHTML('afterbegin', gridstackEmptyHTML);
+    });
+    afterEach(() => {
+      document.body.removeChild(document.getElementById('gs-cont'));
+    });
+
+    const pos = (id: string) => { const n = grid.engine.nodes.find(n => n.id === id)!; return `${n.x},${n.y} w${n.w}`; };
+
+    it('keeps the widths you resized to (the issue steps: resize, save, load)', () => {
+      grid = GridStack.init({column: 12, cellHeight: 50, children: [
+        {id: 'a', x: 0, y: 0, w: 4, h: 2},
+        {id: 'b', x: 4, y: 0, w: 4, h: 2},
+      ]});
+      grid.column(4);                                   // what a columnOpts breakpoint does
+      expect(pos('b')).toBe('1,0 w1');
+      grid.update(grid.engine.nodes.find(n => n.id === 'b')!.el!, {w: 2});
+      const saved = grid.save(false) as GridStackWidget[]; // hands back the 12 column layout
+      expect(saved.find(w => w.id === 'b')!.w).toBe(6);
+
+      grid.load(saved);
+      // used to apply the 12 column values as is, clamped to fit: b came back w:4 (full width) below a
+      expect(pos('a')).toBe('0,0 w1');
+      expect(pos('b')).toBe('1,0 w2');
+
+      grid.column(12);
+      expect(pos('a')).toBe('0,0 w4');
+      expect(pos('b')).toBe('4,0 w6');
+    });
+
+    it('a first load at a breakpoint and a re-load agree', () => {
+      const children = (): GridStackWidget[] => [
+        {id: 'a', x: 0, y: 0, w: 3, h: 2},
+        {id: 'b', x: 3, y: 0, w: 6, h: 2}, // only reaches 9 of our 12 columns
+      ];
+      // window wide breakpoint so it applies in jsdom (no layout): we start at 4 columns
+      grid = GridStack.init({cellHeight: 50, columnOpts: {breakpointForWindow: true, breakpoints: [{w: 10000, c: 4}]}, children: children()});
+      expect(grid.getColumn()).toBe(4);
+      const first = `${pos('a')} | ${pos('b')}`;
+      expect(first).toBe('0,0 w1 | 1,0 w2'); // scaled from 12, not from the 9 the items reach
+
+      grid.load(grid.save(false) as GridStackWidget[]);
+      expect(`${pos('a')} | ${pos('b')}`).toBe(first);
+    });
+
+    it('a layout first loaded at 1 column comes back when widening out (#2235)', () => {
+      const children = (): GridStackWidget[] => [
+        {id: '0', x: 0, y: 0}, {id: '1', x: 0, y: 1}, {id: '2', x: 1, y: 0},
+        {id: 'sub0', x: 2, y: 0, w: 2, h: 3}, {id: 'sub1', x: 4, y: 0, h: 2}, // only reaches 5 of our 12 columns
+      ];
+      grid = GridStack.init({cellHeight: 50, columnOpts: {breakpointForWindow: true, breakpoints: [{w: 10000, c: 1}]}, children: children()});
+      expect(grid.getColumn()).toBe(1);
+      grid.column(12); // what widening out of the breakpoint does
+      // used to cache the layout as 5 columns wide and scale that up to 12: sub0 came back at x:5 w:5
+      const all = grid.engine.nodes.map(n => `${n.id}@${n.x},${n.y}w${n.w}`).sort().join(' ');
+      expect(all).toBe('0@0,0w1 1@0,1w1 2@1,0w1 sub0@2,0w2 sub1@4,0w1');
+    });
+
+    it('does not touch the caller items', () => {
+      grid = GridStack.init({column: 12, cellHeight: 50, children: [{id: 'a', x: 0, y: 0, w: 6, h: 2}, {id: 'b', x: 6, y: 0, w: 6, h: 2}]});
+      grid.column(4);
+      const saved = grid.save(false) as GridStackWidget[];
+      const copy = JSON.stringify(saved.map(w => [w.x, w.y, w.w]));
+      grid.load(saved);
+      expect(JSON.stringify(saved.map(w => [w.x, w.y, w.w]))).toBe(copy);
+    });
+  });
 });
