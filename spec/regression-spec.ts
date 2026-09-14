@@ -1979,4 +1979,67 @@ describe('regression >', () => {
       attached.remove();
     });
   });
+
+  describe("2235 nested column:'auto' layout lost loading at 1 column >", () => {
+    beforeEach(() => {
+      document.body.insertAdjacentHTML('afterbegin',
+        '<div style="width: 1200px; height: 600px" id="gs-cont"><div class="grid-stack"></div></div>');
+    });
+    afterEach(() => {
+      document.body.removeChild(document.getElementById('gs-cont'));
+    });
+
+    const items = (): GridStackWidget[] => [
+      {id: 'a', x: 0, y: 0, w: 4, h: 4},
+      {id: 'sub', x: 4, y: 0, w: 8, h: 4, subGridOpts: {column: 'auto', children: [
+        {id: 's1', x: 0, y: 0, w: 2, h: 2},
+        {id: 's2', x: 2, y: 0, w: 2, h: 2},
+      ]}},
+    ];
+    const sub = () => grid.engine.nodes.find(n => n.id === 'sub')!.subGrid!;
+    const inner = () => sub().engine.nodes.map(n => `${n.id}@${n.x},${n.y}w${n.w}`).join(' ');
+
+    it('the sub-grid follows the parent back out of 1 column', () => {
+      grid = GridStack.init({column: 12, cellHeight: 50});
+      grid.column(1);                 // the breakpoint already applied before we load (page refresh)
+      grid.load(items());
+
+      expect(sub().getColumn()).toBe(1);
+      expect(inner()).toBe('s1@0,0w1 s2@0,2w1'); // squashed, as expected down here
+
+      grid.column(12);                // resize back out of mobile
+
+      // the only thing that synced an 'auto' sub-grid was onResize(), which early-outs when our
+      // PIXEL width hasn't changed - so the sub-grid used to stay at 1 column forever
+      expect(sub().getColumn()).toBe(8);
+      expect(inner()).toBe('s1@0,0w2 s2@2,0w2');
+    });
+
+    it('matches loading at 12 and round-tripping through 1', () => {
+      grid = GridStack.init({column: 12, cellHeight: 50});
+      grid.load(items());
+      const loaded = inner();
+      expect(sub().getColumn()).toBe(8);
+
+      grid.column(1);
+      expect(sub().getColumn()).toBe(1);
+      grid.column(12);
+
+      expect(sub().getColumn()).toBe(8);
+      expect(inner()).toBe(loaded);
+    });
+
+    it('leaves an explicit sub-grid column alone', () => {
+      grid = GridStack.init({column: 12, cellHeight: 50});
+      grid.column(1);
+      grid.load([
+        {id: 'sub', x: 0, y: 0, w: 8, h: 4, subGridOpts: {column: 4, children: [
+          {id: 's1', x: 0, y: 0, w: 2, h: 2},
+        ]}},
+      ]);
+      expect(sub().getColumn()).toBe(4);
+      grid.column(12);
+      expect(sub().getColumn()).toBe(4); // not auto - must not be touched
+    });
+  });
 });
