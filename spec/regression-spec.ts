@@ -1815,4 +1815,47 @@ describe('regression >', () => {
       expect(JSON.stringify(saved.map(w => [w.x, w.y, w.w]))).toBe(copy);
     });
   });
+
+  describe('3173 update() called on the parent grid for a nested item >', () => {
+    beforeEach(() => {
+      document.body.insertAdjacentHTML('afterbegin', gridstackEmptyHTML);
+    });
+    afterEach(() => {
+      document.body.removeChild(document.getElementById('gs-cont'));
+    });
+
+    // sub-grid events go to the top grid, so a handler there typically calls update() on it, for a nested item
+    const nested = () => {
+      grid = GridStack.init({cellHeight: 50, float: true, children: [
+        {id: 'host', x: 0, y: 0, w: 6, h: 4, subGridOpts: {column: 6, cellHeight: 50, float: true, children: [
+          {id: 's1', x: 0, y: 0, w: 1, h: 2},
+          {id: 's2', x: 2, y: 0, w: 1, h: 2},
+        ]}},
+      ]});
+      const sub = grid.engine.nodes.find(n => n.id === 'host')!.subGrid!;
+      const find = (id: string) => sub.engine.nodes.find(n => n.id === id)!;
+      return {sub, find};
+    };
+
+    it('lets the owning grid do it, so the update is ended (no stale drag baseline)', () => {
+      const {sub, find} = nested();
+      const s2 = find('s2');
+      grid.update(s2.el!, {x: 4, h: 1});
+      expect(`${s2.x},${s2.y} ${s2.w}x${s2.h}`).toBe('4,0 1x1');
+      // the parent's engine began the update but its endUpdate() only looks at its own nodes: the item stayed
+      // _updating with its pre-update _orig, which the next drag (or Esc) then snapped it back to
+      expect(s2._updating).toBeUndefined();
+      expect(s2._orig).toBeUndefined();
+      sub.engine.beginUpdate(s2); // what a drag start does: the baseline is now the updated spot
+      expect(s2._orig).toEqual({x: 4, y: 0, w: 1, h: 1});
+      sub.engine.endUpdate();
+    });
+
+    it('collides with the nested grid items, not the parent ones', () => {
+      const {find} = nested();
+      grid.update(find('s2').el!, {x: 0});
+      expect(`${find('s2').x},${find('s2').y}`).toBe('0,0');
+      expect(find('s1').y).toBe(2); // pushed down out of the way, within the sub-grid
+    });
+  });
 });
