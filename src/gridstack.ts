@@ -266,6 +266,8 @@ export class GridStack {
   protected prevHeight?: number;
   /** @internal extra row added when dragging at the bottom of the grid */
   protected _extraDragRow = 0;
+  /** @internal rows kept during a resize (only grows) #2388 */
+  protected _resizeRow?: number;
   /** @internal true if nested grid should get column count from our width */
   protected _autoColumn?: boolean;
   /** @internal meant to store the scale of the active grid */
@@ -1973,6 +1975,8 @@ export class GridStack {
     if (!this.engine || this.engine.batchMode) return this;
     const parent = this.parentGridNode;
     let row = this.getRow() + this._extraDragRow; // this checks for minRow already
+    // #2388 don't shrink while resizing (browser would clamp scrollTop under the mouse), do it on resizestop
+    if (this._resizeRow !== undefined) row = this._resizeRow = Math.max(row, this._resizeRow);
     const cellHeight = this.opts.cellHeight as number;
     const unit = this.opts.cellHeightUnit;
     if (!cellHeight) return this;
@@ -3009,6 +3013,7 @@ export class GridStack {
         delete node._resizing;
         delete node._event;
         delete node._lastTried;
+        delete this._resizeRow;
         const widthChanged = !!node._orig && node.w !== node._orig.w;
 
         // if the item has moved to another grid, we're done here
@@ -3117,6 +3122,7 @@ export class GridStack {
     // set the min/max resize info taking into account the column count and position (so we don't resize outside the grid)
     this.engine.cacheRects(cellWidth, cellHeight, this.opts.marginTop as number, this.opts.marginRight as number, this.opts.marginBottom as number, this.opts.marginLeft as number);
     if (event.type === 'resizestart') {
+      this._resizeRow = this.getRow();
       const colLeft = this.getColumn() - node.x!;
       const rowLeft = (this.opts.maxRow || Number.MAX_SAFE_INTEGER) - node.y!;
       dd.resizable(el, 'option', 'minWidth', cellWidth * Math.min(node.minW || 1, colLeft))
