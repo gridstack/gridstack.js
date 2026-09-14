@@ -160,6 +160,7 @@ Change log
 * fix: [#2945](https://github.com/gridstack/gridstack.js/issues/2945) `cellHeight:'auto'` no longer flickers the scrollbar on and off
 * fix: [#2575](https://github.com/gridstack/gridstack.js/issues/2575) css transform scale: dropping into a grid now uses that grid's own scale (not the one the item came from), with x/y scales no longer swapped, so items land under the cursor - non uniform scales, grids scaled differently, and dropping right as you enter
 * fix: [#2235](https://github.com/gridstack/gridstack.js/issues/2235) calling `column()` directly now also updates nested `column:'auto'` sub-grids (they only followed a window resize)
+* fix: [#3198](https://github.com/gridstack/gridstack.js/issues/3198) a widget taller than a `maxRow` sub-grid can be dropped into it (shrunk to fit, as `addWidget()` does) instead of being refused
 
 ## 14.1.1 (2026-11-16)
 * feat: [#3463](https://github.com/gridstack/gridstack.js/pull/3463) drop target goes by the grabbed handle (min 10%) rather than the whole widget, so widgets dragged by a header follow the mouse more closely

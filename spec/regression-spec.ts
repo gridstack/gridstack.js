@@ -2042,4 +2042,45 @@ describe('regression >', () => {
       expect(sub().getColumn()).toBe(4); // not auto - must not be touched
     });
   });
+
+  describe('3198 drop a tall item into a shorter grid >', () => {
+    beforeEach(() => {
+      document.body.insertAdjacentHTML('afterbegin', gridstackEmptyHTML);
+    });
+    afterEach(() => {
+      document.body.removeChild(document.getElementById('gs-cont'));
+    });
+
+    /** the external item being dragged in, not part of any grid */
+    const makeDragged = (h: number, minH?: number): GridItemHTMLElement => {
+      const el = document.createElement('div');
+      el.className = 'grid-stack-item';
+      el.setAttribute('gs-w', '1');
+      el.setAttribute('gs-h', String(h));
+      if (minH) el.setAttribute('gs-min-h', String(minH));
+      return el as GridItemHTMLElement;
+    };
+    const accepts = (el: GridItemHTMLElement): boolean =>
+      !!(grid.el as GridHTMLElement).ddElement?.ddDroppable?.accept(el);
+
+    it('accepts an item taller than maxRow (it gets clamped on insert)', () => {
+      grid = GridStack.init({maxRow: 2, cellHeight: 50, acceptWidgets: true});
+      expect(accepts(makeDragged(1))).toBe(true);  // shorter: always worked
+      expect(accepts(makeDragged(2))).toBe(true);  // exact fit: always worked
+      expect(accepts(makeDragged(4))).toBe(true);  // #3198: used to be refused outright
+    });
+
+    it('still refuses when there is genuinely no room', () => {
+      grid = GridStack.init({maxRow: 2, cellHeight: 50, column: 1, acceptWidgets: true, children: [
+        {id: 'full', x: 0, y: 0, w: 1, h: 2},
+      ]});
+      expect(accepts(makeDragged(1))).toBe(false); // grid is completely full
+    });
+
+    it('still refuses when minH alone cannot fit', () => {
+      grid = GridStack.init({maxRow: 2, cellHeight: 50, acceptWidgets: true});
+      // can't clamp below minH, so this one really doesn't fit
+      expect(accepts(makeDragged(4, 3))).toBe(false);
+    });
+  });
 });
