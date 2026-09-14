@@ -1897,4 +1897,63 @@ describe('regression >', () => {
       expect(rows()).toBe(8); // now we shrink
     });
   });
+
+  describe("2945 flickering scrollbar with cellHeight:'auto' >", () => {
+    beforeEach(() => {
+      document.body.insertAdjacentHTML('afterbegin', gridstackEmptyHTML);
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+      document.body.removeChild(document.getElementById('gs-cont'));
+    });
+
+    /** feed cellWidth() a width we control, the way a v-scrollbar appearing/disappearing would */
+    const widthControl = (grid: GridStack) => {
+      const box = {w: 1200};
+      vi.spyOn(grid as unknown as {_widthOrContainer: () => number}, '_widthOrContainer')
+        .mockImplementation(() => box.w);
+      return box;
+    };
+
+    it('settles instead of feeding the loop when width only bounces by a scrollbar', () => {
+      vi.spyOn(Utils, 'scrollbarWidth').mockReturnValue(15);
+      grid = GridStack.init({cellHeight: 'auto', column: 12, margin: 0,
+        children: [{x: 0, y: 0, w: 1, h: 1}]});
+      const box = widthControl(grid);
+
+      const heights: number[] = [];
+      // 1200 <-> 1185 is exactly one scrollbar of difference
+      for (let i = 0; i < 8; i++) {
+        box.w = i % 2 === 0 ? 1200 : 1185;
+        grid.cellHeight();
+        heights.push(grid.opts.cellHeight as number);
+      }
+      // after the first bounce it stops alternating
+      expect(new Set(heights.slice(2)).size).toBe(1);
+    });
+
+    it('still follows a genuine resize (bigger than a scrollbar)', () => {
+      vi.spyOn(Utils, 'scrollbarWidth').mockReturnValue(15);
+      grid = GridStack.init({cellHeight: 'auto', column: 12, margin: 0,
+        children: [{x: 0, y: 0, w: 1, h: 1}]});
+      const box = widthControl(grid);
+
+      const heights: number[] = [];
+      for (const w of [1200, 600, 1200, 600]) {
+        box.w = w;
+        grid.cellHeight();
+        heights.push(grid.opts.cellHeight as number);
+      }
+      expect(heights).toEqual([100, 50, 100, 50]); // must NOT be frozen
+    });
+
+    it('a slow genuine widen (steps smaller than a scrollbar) still ends square', () => {
+      vi.spyOn(Utils, 'scrollbarWidth').mockReturnValue(15);
+      grid = GridStack.init({cellHeight: 'auto', column: 12, margin: 0,
+        children: [{x: 0, y: 0, w: 1, h: 1}]});
+      const box = widthControl(grid);
+      for (let w = 1104; w <= 1200; w += 8) { box.w = w; grid.cellHeight(); } // window drag, 8px per throttle tick
+      expect(grid.opts.cellHeight).toBe(100);
+    });
+  });
 });

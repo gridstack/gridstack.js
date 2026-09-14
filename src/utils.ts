@@ -532,6 +532,19 @@ export class Utils {
     return { top: 0, bottom: h };
   }
 
+  /** width of a classic vertical scrollbar, 0 for overlay ones #2945 */
+  static scrollbarWidth(): number {
+    const w = window.innerWidth - document.documentElement.clientWidth;
+    // no scrollbar showing: measure with a probe
+    if (w > 0) return w;
+    const probe = document.createElement('div');
+    Utils.addElStyles(probe, {position: 'absolute', top: '-9999px', width: '100px', height: '100px', overflow: 'scroll'});
+    document.body.appendChild(probe);
+    const sb = probe.offsetWidth - probe.clientWidth;
+    probe.remove();
+    return sb;
+  }
+
   /** @internal returns the passed element if vertically scrollable, else the closest parent that will, up to the entire document scrolling element */
   static getScrollElement(el?: HTMLElement): HTMLElement {
     if (!el) return document.scrollingElement as HTMLElement || document.documentElement; // IE support

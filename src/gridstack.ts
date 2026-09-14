@@ -259,6 +259,9 @@ export class GridStack {
   protected _isAutoCellHeight: boolean;
   /** @internal `cellHeight: 'fill'` - rows divide the container height the way columns divide its width */
   protected _isFillCellHeight?: boolean;
+  /** @internal last 2 cell widths used for 'auto' cellHeight, and the pair we bounce between when a scrollbar toggles #2945 */
+  protected _autoCellW?: [number, number?];
+  protected _autoCellLock?: [number, number];
   /** @internal set when trackResize is on, cleared when off */
   protected _sizeThrottle?: () => void;
   /** @internal limit auto cell resizing method */
@@ -977,9 +980,27 @@ export class GridStack {
 
     // make item content be square
     if (val === undefined) {
+      // #2945 a scrollbar toggling changes our width, hence cell height, hence the scrollbar... loop: on an A>B>A bounce lock to the narrower
+      const raw = this.cellWidth();
+      let w = raw;
+      const lock = this._autoCellLock;
+      if (lock && (raw === lock[0] || raw === lock[1])) {
+        w = Math.min(lock[0], lock[1]);
+      } else {
+        delete this._autoCellLock;
+        const [last, prev] = this._autoCellW || [];
+        if (raw !== last) {
+          if (raw === prev && Math.abs(raw - last!) * this.getColumn() <= Utils.scrollbarWidth() + 1) {
+            this._autoCellLock = [last!, raw];
+            w = Math.min(last!, raw);
+          }
+          this._autoCellW = [raw, last];
+        }
+      }
+
       const marginDiff = - (this.opts.marginRight as number) - (this.opts.marginLeft as number)
         + (this.opts.marginTop as number) + (this.opts.marginBottom as number);
-      val = this.cellWidth() + marginDiff;
+      val = w + marginDiff;
     }
 
     const data = Utils.parseHeight(val);
