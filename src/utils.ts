@@ -274,12 +274,12 @@ export class Utils {
    * const node = Utils.findInGrid(grid, 'widget-1');          // recursive by default
    * const top  = Utils.findInGrid(grid, 'widget-1', false);   // top-level only
    */
-  static findInGrid(g: GridStack, id: string, recursive?: boolean): GridStackNode | undefined {
+  static findInGrid(g: GridStack, id: string, recursive = true): GridStackNode | undefined {
     const hit = g.engine.nodes.find(n => String(n.id) === id);
     if (hit || !recursive) return hit;
     for (const n of g.engine.nodes) {
       if (n.subGrid) {
-        const nested = Utils.findInGrid(n.subGrid as GridStack, id);
+        const nested = Utils.findInGrid(n.subGrid as GridStack, id, recursive);
         if (nested) return nested;
       }
     }
