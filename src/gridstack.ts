@@ -1540,6 +1540,8 @@ export class GridStack {
    * Updates the passed in options on the grid (similar to update(widget) for for the grid options).
    * @param options PARTIAL grid options to update - only items specified will be updated.
    * NOTE: not all options updating are currently supported (lot of code, unlikely to change)
+   * NOTE: `children` are ignored while a widget (or a sub-grid's) is being dragged/resized, as they are older than the gesture,
+   * and they are not applied later on: pass them again after the gesture (ex: when saving the layout on 'change')
    */
   public updateOptions(o: GridStackOptions): GridStack {
     const opts = this.opts;
@@ -1576,7 +1578,10 @@ export class GridStack {
       }
     }
     if (o.lazyLoad !== undefined) opts.lazyLoad = o.lazyLoad;
-    if (o.children?.length) this.load(o.children);
+    // skip the layout mid drag/resize: a wrapper re-rendering from saved state passes the one from before the gesture,
+    // which would move the item back (and the others around it) #3474
+    const inGesture = (g: GridStack): boolean => g.engine.nodes.some(n => n._moving || n._resizing || (n.subGrid && inGesture(n.subGrid)));
+    if (o.children?.length && !inGesture(this)) this.load(o.children);
     // TBD if we have a real need for these (more complex code)
     // alwaysShowResizeHandle, draggable, handle, handleClass, itemClass, layout, placeholderClass, placeholderText, resizable, removable, row,...
     return this;

@@ -1,5 +1,5 @@
 import { GridItemHTMLElement, GridStack, GridStackWidget } from '../src/gridstack';
-import type { GridStackNode, GridStackMode } from '../src/types';
+import type { GridStackNode, GridStackMode, GridStackOptions } from '../src/types';
 import { Utils } from '../src/utils';
 import { DDElement } from '../src/dd-element';
 import { DDDraggable } from '../src/dd-draggable';
@@ -353,6 +353,103 @@ describe('regression >', () => {
       }
     });
   });
+  describe('3474 updateOptions() during a drag/resize >', () => {
+    beforeEach(() => {
+      document.body.insertAdjacentHTML('afterbegin', '<div style="width: 600px; height: 600px" id="gs-cont">' +
+        '<div class="grid-stack" id="g1"></div><div class="grid-stack" id="g2"></div></div>');
+    });
+    afterEach(() => {
+      document.body.removeChild(document.getElementById('gs-cont'));
+    });
+    const layout = (g: GridStack) => g.engine.nodes.map(n => `${n.id}:${n.x},${n.y},${n.w},${n.h}`).sort().join(' ');
+    // what _onStartMoving() + _dragOrResize() do, without the mouse
+    const start = (g: GridStack, n: GridStackNode, type = 'dragstart') =>
+      (g as any)._onStartMoving(n.el, {type}, {position: {top: 0, left: 0}}, n, 100, 50);
+    const drag = (g: GridStack, n: GridStackNode, x: number, y: number) => {
+      g.engine.cacheRects(100, 50, 0, 0, 0, 0);
+      g.engine.moveNodeCheck(n, {x, y, w: n.w, h: n.h, rect: {x: x * 100, y: y * 50, w: n.w! * 100, h: n.h! * 50}});
+    };
+
+    const v = [{id: 'A', x: 0, y: 0, w: 2, h: 1}, {id: 'B', x: 0, y: 1, w: 2, h: 1}];
+    const h = [{id: 'A', x: 0, y: 0, w: 2, h: 1}, {id: 'B', x: 2, y: 0, w: 2, h: 2}];
+    const l = [{id: 'A', x: 0, y: 0, w: 2, h: 1}, {id: 'B', x: 2, y: 0, w: 2, h: 1}, {id: 'C', x: 4, y: 0, w: 2, h: 1}, {id: 'D', x: 0, y: 1, w: 2, h: 1}];
+    const cases: [string, GridStackOptions, GridStackWidget[], [number, number][]][] = [
+      ['A below B', {}, v, [[0, 1]]],
+      ['A below B, maxRow', {maxRow: 3}, v, [[0, 1]]],
+      ['A onto tall B', {}, h, [[1, 0], [2, 0]]],
+      ['A onto tall B, maxRow', {maxRow: 3}, h, [[1, 0], [2, 0]]],
+      ['A onto tall B, float', {float: true}, h, [[1, 0], [2, 0]]],
+      ['A onto D, list', {mode: 'list'}, l, [[0, 1]]],
+      ['A onto C, list', {mode: 'list'}, l, [[2, 0], [4, 0]]],
+      ['A onto D, compact', {mode: 'compact'}, l, [[0, 1]]],
+    ];
+    cases.forEach(([name, opts, children, steps]) => {
+      it(`keeps the layout of the drag (${name}) when given the older children`, () => {
+        grid = GridStack.init({column: 6, cellHeight: 50, margin: 0, ...opts, children: Utils.cloneDeep(children)}, '#g1');
+        const A = grid.engine.nodes.find(n => n.id === 'A')!;
+        start(grid, A);
+        steps.forEach(([x, y]) => drag(grid, A, x, y));
+        const during = layout(grid);
+        expect(during).not.toBe(children.map(n => `${n.id}:${n.x},${n.y},${n.w},${n.h}`).join(' ')); // the drag did something
+
+        grid.updateOptions({class: 'v2', children: Utils.cloneDeep(children)});
+        expect(layout(grid)).toBe(during);
+        expect(grid.el.classList.contains('v2')).toBe(true); // other options still apply
+      });
+    });
+
+    it('keeps the size of the item being resized', () => {
+      grid = GridStack.init({column: 6, cellHeight: 50, margin: 0, children: Utils.cloneDeep(h)}, '#g1');
+      const A = grid.engine.nodes.find(n => n.id === 'A')!;
+      start(grid, A, 'resizestart');
+      grid.engine.moveNodeCheck(A, {x: 0, y: 0, w: 3, h: 1});
+      const during = layout(grid);
+      expect(A.w).toBe(3);
+
+      grid.updateOptions({children: Utils.cloneDeep(h)});
+      expect(layout(grid)).toBe(during);
+    });
+
+    it('keeps an item being dragged in from another grid', () => {
+      const g1 = GridStack.init({column: 6, cellHeight: 50, margin: 0, acceptWidgets: true, children: [{id: 'X', x: 0, y: 0, w: 2, h: 1}]}, '#g1');
+      grid = GridStack.init({column: 6, cellHeight: 50, margin: 0, acceptWidgets: true, children: [{id: 'Y', x: 0, y: 0, w: 2, h: 1}]}, '#g2');
+      const X = g1.engine.nodes[0];
+      start(g1, X);
+      (g1 as any)._leave(X.el, X.el);
+      start(grid, X, 'dropover');
+      const during = layout(grid);
+      expect(during).toContain('X:');
+
+      grid.updateOptions({children: [{id: 'Y', x: 0, y: 0, w: 2, h: 1}]}); // grid2's app state doesn't have X yet
+      expect(layout(grid)).toBe(during);
+      expect(grid.placeholder.parentElement).toBe(grid.el);
+      g1.destroy();
+    });
+
+    it('keeps the drag inside a sub-grid when the parent gets the older children', () => {
+      const sub = [{id: 's1', x: 0, y: 0, w: 2, h: 1}, {id: 's2', x: 2, y: 0, w: 2, h: 1}];
+      const children = [{id: 'p', x: 0, y: 0, w: 6, h: 4, subGridOpts: {column: 6, cellHeight: 50, margin: 0, children: sub}}];
+      grid = GridStack.init({column: 6, cellHeight: 50, margin: 0, children: Utils.cloneDeep(children)}, '#g1');
+      const subGrid = grid.engine.nodes[0].subGrid!;
+      const s1 = subGrid.engine.nodes.find(n => n.id === 's1')!;
+      start(subGrid, s1);
+      drag(subGrid, s1, 1, 0);
+      drag(subGrid, s1, 2, 0);
+      const during = layout(subGrid);
+      expect(s1.x).toBe(2);
+
+      grid.updateOptions({children: Utils.cloneDeep(children)});
+      expect(layout(subGrid)).toBe(during);
+    });
+
+    it('still applies children when nothing is being dragged', () => {
+      grid = GridStack.init({column: 6, cellHeight: 50, margin: 0, children: Utils.cloneDeep(h)}, '#g1');
+      grid.update(grid.engine.nodes.find(n => n.id === 'A')!.el!, {w: 1});
+      grid.updateOptions({children: Utils.cloneDeep(h)});
+      expect(layout(grid)).toBe('A:0,0,2,1 B:2,0,2,2');
+    });
+  });
+
   describe("2866 mode:'list' inserts between and reflows right >", () => {
     beforeEach(() => {
       document.body.insertAdjacentHTML('afterbegin', gridstackEmptyHTML);
