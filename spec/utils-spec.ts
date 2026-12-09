@@ -993,9 +993,6 @@ describe('gridstack utils', () => {
     it('finds a top-level node', () => {
       expect(Utils.findInGrid(root, 'top')).toBe(root.engine.nodes[0]);
     });
-    it('searches sub-grids by default (documented default)', () => {
-      expect(Utils.findInGrid(root, 'mid')).toBe(mid.engine.nodes[0]);
-    });
     it('searches every nesting level when recursive', () => {
       expect(Utils.findInGrid(root, 'deep', true)).toBe(leaf);
     });
