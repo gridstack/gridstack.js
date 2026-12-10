@@ -379,6 +379,31 @@ describe("GridStack React wrapper", () => {
     node.el = realEl;
   });
 
+  it("#3474 an options change mid resize does not restore the item's older size from children", async () => {
+    // app state: children only change once the gesture is saved, other options can change any time
+    const children = [{ id: "a", x: 0, y: 0, w: 2, h: 1 }];
+    const render = (cls: string) => root.render(
+      <GridStack options={{ column: 12, cellHeight: 50, margin: 0, class: cls, children }} />
+    );
+    await act(async () => { render("v1"); });
+    await act(flush);
+
+    const g = (container.querySelector(".grid-stack") as GridHTMLElement).gridstack as GridStackInstance;
+    const node = g.engine.nodes[0];
+    g.engine.cleanNodes().beginUpdate(node); // resizestart
+    node._resizing = true;
+    g.update(node.el!, { w: 4 });             // resize
+    expect(node.w).toBe(4);
+
+    await act(async () => { render("v2"); }); // unrelated re-render -> updateOptions() -> load(children)
+    await act(flush);
+    expect(g.el.classList.contains("v2")).toBe(true);
+    expect(node.w).toBe(4);
+
+    delete node._resizing;
+    g.engine.endUpdate();
+  });
+
   it("#2960 useGridStack().removeWidget takes an element, matching core's signature", async () => {
     let api: ReturnType<typeof useGridStack> | undefined;
     function Probe() {
