@@ -984,4 +984,21 @@ describe('gridstack utils', () => {
     });
   });
 
+  describe('findInGrid', () => {
+    const mkGrid = (nodes: any[]): any => ({ engine: { nodes } });
+    const leaf = { id: 'deep' };
+    const mid = mkGrid([{ id: 'mid', subGrid: mkGrid([leaf]) }]);
+    const root = mkGrid([{ id: 'top' }, { id: 'holder', subGrid: mid }]);
+
+    it('finds a top-level node', () => {
+      expect(Utils.findInGrid(root, 'top')).toBe(root.engine.nodes[0]);
+    });
+    it('searches every nesting level when recursive', () => {
+      expect(Utils.findInGrid(root, 'deep', true)).toBe(leaf);
+    });
+    it('skips sub-grids when recursive is false', () => {
+      expect(Utils.findInGrid(root, 'mid', false)).toBeUndefined();
+    });
+  });
+
 });

@@ -279,7 +279,7 @@ export class Utils {
     if (hit || !recursive) return hit;
     for (const n of g.engine.nodes) {
       if (n.subGrid) {
-        const nested = Utils.findInGrid(n.subGrid as GridStack, id);
+        const nested = Utils.findInGrid(n.subGrid as GridStack, id, recursive);
         if (nested) return nested;
       }
     }
