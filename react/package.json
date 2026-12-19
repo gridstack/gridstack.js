@@ -31,10 +31,10 @@
     "jsdom": "^26.1.0",
     "typescript": "^5.5.3",
     "typescript-eslint": "^8.0.1",
-    "vite": "^6.4.3",
+    "vite": "^6.4.6",
     "vitest": "^4.1.0"
   },
   "resolutions": {
-    "vite": "^6.4.3"
+    "vite": "^6.4.6"
   }
 }
