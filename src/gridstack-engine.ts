@@ -910,6 +910,7 @@ export class GridStackEngine {
       })
     });
     if (!clonedNode) return false;
+    clone._hasLocked = this._hasLocked; // or the clone resolves collisions differently than we do
 
     // check if we're covering 50% collision and could move, while still being under maxRow or at least not making it worse
     // (case where widget was somehow added past our max #2449)
@@ -946,6 +947,7 @@ export class GridStackEngine {
       mode: this.mode,
       nodes: this.nodes.map(n => {return {...n}})
     });
+    clone._hasLocked = this._hasLocked; // must place the node like our own addNode() will
     const n = {...node}; // clone node so we don't mod any settings on it but have full autoPosition and min/max as well! #1687
     this.cleanupNode(n);
     delete n.el; delete n._id; delete n.content; delete n.grid;
