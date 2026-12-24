@@ -673,6 +673,66 @@ describe('regression >', () => {
     });
   });
 
+  describe('locked item with maxRow >', () => {
+    beforeEach(() => {
+      document.body.insertAdjacentHTML('afterbegin', gridstackEmptyHTML);
+    });
+    afterEach(() => {
+      document.body.removeChild(document.getElementById('gs-cont'));
+    });
+    const y = (id: string) => grid.engine.nodes.find(n => n.id === id)!.y;
+
+    // the locked item is never in the way, so the result must not depend on maxRow
+    [0, 5].forEach(maxRow => {
+      it(`update() grows an item in place next to a locked one, maxRow=${maxRow}`, () => {
+        grid = GridStack.init({maxRow, cellHeight: 50, children: [
+          {id: 'lock', x: 0, y: 2, w: 2, h: 2, locked: true},
+          {id: 'A', x: 3, y: 0, w: 3, h: 2},
+          {id: 'B', x: 3, y: 2, w: 3, h: 1},
+        ]});
+        grid.update(grid.engine.nodes.find(n => n.id === 'A')!.el!, {h: 3});
+        expect([y('lock'), y('A'), y('B')]).toEqual([2, 0, 3]);
+      });
+    });
+
+    [0, 5].forEach(maxRow => {
+      it(`update() pushes the item it lands on instead of covering it, maxRow=${maxRow}`, () => {
+        grid = GridStack.init({maxRow, cellHeight: 50, children: [
+          {id: 'lock', x: 3, y: 1, w: 2, h: 1, locked: true},
+          {id: 'B', x: 1, y: 0, w: 2, h: 2},
+          {id: 'A', x: 0, y: 2, w: 3, h: 2},
+        ]});
+        grid.update(grid.engine.nodes.find(n => n.id === 'A')!.el!, {y: 1});
+        expect([y('lock'), y('A'), y('B')]).toEqual([1, 0, 2]);
+      });
+    });
+
+    it('willItFit() agrees with where addWidget() puts the item', () => {
+      const children = [
+        {id: 'lock', x: 2, y: 3, w: 2, h: 2, locked: true},
+        {id: 'A', x: 5, y: 0, w: 1, h: 2},
+        {id: 'B', x: 2, y: 0, w: 1, h: 2},
+      ];
+      const w = {x: 5, y: 1, w: 1, h: 1};
+      grid = GridStack.init({column: 6, maxRow: 5, cellHeight: 50, children});
+      expect(grid.willItFit({...w})).toBe(true);
+      grid.addWidget({...w});
+      expect(grid.engine.getRow()).toBe(5);
+    });
+
+    it('willItFit() agrees with addWidget() after locking an item at runtime', () => {
+      const w = {x: 0, y: 0, w: 1, h: 2};
+      grid = GridStack.init({column: 4, maxRow: 3, cellHeight: 50, children: [
+        {id: 'n0', x: 1, y: 1, w: 3, h: 2},
+        {id: 'n1', x: 0, y: 0, w: 3, h: 1},
+      ]});
+      grid.update(grid.engine.nodes.find(n => n.id === 'n0')!.el!, {locked: true});
+      expect(grid.willItFit({...w})).toBe(true);
+      grid.addWidget({...w});
+      expect(grid.engine.getRow()).toBe(3);
+    });
+  });
+
   describe('2703 icon inside a button drag handle >', () => {
     let el: HTMLElement;
     afterEach(() => {
