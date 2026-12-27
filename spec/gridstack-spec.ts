@@ -1,4 +1,4 @@
-import { GridItemHTMLElement, GridStack, GridStackNode, GridStackWidget } from '../src/gridstack';
+import { GridItemHTMLElement, GridStack, GridStackNode, GridStackOptions, GridStackWidget } from '../src/gridstack';
 import { Utils } from '../src/utils';
 
 describe('gridstack >', () => {
@@ -1884,6 +1884,30 @@ describe('gridstack >', () => {
       const saved = grid.save() as GridStackWidget[];
       expect(saved[0].subGridOpts!.children!.length).toBe(1);
       expect(saved[0].subGridOpts!.children![0].id).toBe('kid');
+    });
+
+    it('should keep the margin unit when saved and loaded back >', () => {
+      ['1rem', '10rem', '1rem 2rem'].forEach(margin => {
+        const margins = (g: GridStack) => ['top', 'right', 'bottom', 'left'].map(side => g.el.style.getPropertyValue('--gs-item-margin-' + side));
+        grid = GridStack.addGrid(parent, {margin})!;
+        const before = margins(grid);
+        expect(before[0]).toBe(margin.split(' ')[0]);
+        const saved = grid.save(true, true) as GridStackOptions;
+        grid.destroy();
+        grid = GridStack.addGrid(parent, saved)!;
+        expect(margins(grid)).toEqual(before);
+        grid.destroy();
+      });
+    });
+
+    it('should inherit the parent margin with its unit in a nested grid >', () => {
+      grid = GridStack.addGrid(parent, {margin: '1rem', children: [
+        {id: 'sub', w: 4, h: 4, subGridOpts: {children: [{id: 'kid', w: 2}]}}
+      ]})!;
+      const sub = find('sub').subGrid!;
+      expect(sub.el.style.getPropertyValue('--gs-item-margin-top')).toBe('1rem');
+      sub.margin(5); // a plain number is still px when changed later
+      expect(sub.el.style.getPropertyValue('--gs-item-margin-top')).toBe('5px');
     });
 
     it('should turn an item into a sub grid and back >', () => {

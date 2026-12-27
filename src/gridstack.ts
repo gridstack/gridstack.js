@@ -340,6 +340,12 @@ export class GridStack {
     }
 
     opts = Utils.defaults(opts, defaults);
+    // append unit if any are set (from save() or inherited from our parent grid)
+    if (opts.marginUnit !== gridDefaults.marginUnit) {
+      (['margin', 'marginTop', 'marginRight', 'marginBottom', 'marginLeft'] as const).forEach(k => {
+        if (typeof opts[k] === 'number') opts[k] = opts[k] + opts.marginUnit!;
+      });
+    }
     this._initMargin(); // part of settings defaults...
 
     // Now check if we're loading into !12 column mode FIRST so we don't do un-necessary work (like cellHeight = width / 12 then go 1 column)
