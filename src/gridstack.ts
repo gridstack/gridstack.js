@@ -1143,6 +1143,14 @@ export class GridStack {
     this.engine.columnChanged(oldColumn, column, layout);
     if (this._isAutoCellHeight || this._isFillCellHeight) this.cellHeight();
 
+    // re-sync nested column:'auto' sub-grids (onResize() skips it when our pixel width is unchanged) #2235
+    this.engine.nodes.forEach(n => {
+      const sub = n.subGrid;
+      if (sub?._autoColumn && n.w && sub.getColumn() !== n.w) {
+        sub.column(n.w, sub.opts.layout || 'list');
+      }
+    });
+
     this.resizeToContentCheck(true); // wait for width resizing
 
     // and trigger our event last...
