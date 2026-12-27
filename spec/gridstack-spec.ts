@@ -1060,6 +1060,27 @@ describe('gridstack >', () => {
       grid.updateOptions({mode: 'compact'});
       expect(grid.getMode()).toBe('compact');
     });
+    it('should keep a mode set during batchUpdate()', () => {
+      const pos = () => grid.engine.nodes.map(n => ({id: n.id, x: n.x, y: n.y}));
+      grid = GridStack.init({children: [{id: 'a', x: 0, y: 0}]});
+      grid.batchUpdate();
+      expect(grid.getMode()).toBe('top');
+      grid.mode('float').addWidget({id: 'b', x: 3, y: 4});
+      expect(grid.getMode()).toBe('float');
+      grid.batchUpdate(false);
+      expect(grid.getMode()).toBe('float');
+      expect(pos()).toEqual([{id: 'a', x: 0, y: 0}, {id: 'b', x: 3, y: 4}]);
+
+      grid.batchUpdate().mode('top');
+      expect(grid.getMode()).toBe('top');
+      grid.batchUpdate(false);
+      expect(grid.getMode()).toBe('top');
+      expect(pos()).toEqual([{id: 'a', x: 0, y: 0}, {id: 'b', x: 3, y: 0}]);
+
+      grid.batchUpdate().mode('list').batchUpdate(false);
+      expect(grid.getMode()).toBe('list');
+      expect(pos()).toEqual([{id: 'a', x: 0, y: 0}, {id: 'b', x: 1, y: 0}]);
+    });
     it('sub-grid inherits parent mode unless it sets its own', () => {
       grid = reInit({mode: 'list', children: [
         {x: 0, y: 0, w: 2, h: 2, subGridOpts: {children: [{content: 'a'}, {content: 'b'}]}},
