@@ -309,20 +309,7 @@ export class GridStack {
       (opts as InternalGridStackOptions)._alwaysShowResizeHandle = opts.alwaysShowResizeHandle;
     }
 
-    // cleanup responsive opts (must have columnWidth | breakpoints) then sort breakpoints by size (so we can match during resize)
-    const resp = opts.columnOpts;
-    if (resp) {
-      const bk = resp.breakpoints;
-      if (!resp.columnWidth && !bk?.length) {
-        delete opts.columnOpts;
-      } else {
-        if (bk && bk.length > 1) {
-          bk.sort((a, b) => (b.w || 0) - (a.w || 0));
-          delete resp.columnWidth; // breakpoints wins if both set
-        }
-        resp.columnMax ??= 12; // set resonable limit ?
-      }
-    }
+    this._initColumnOpts();
 
     // elements DOM attributes override any passed options (like CSS style) - merge the two together
     const defaults: GridStackOptions = {
@@ -435,6 +422,22 @@ export class GridStack {
     this._setupRemoveDrop();
     this._setupAcceptWidget();
     this._updateResizeEvent();
+  }
+
+  /** cleanup responsive opts (must have columnWidth | breakpoints) then sort breakpoints by size (so we can match during resize) */
+  private _initColumnOpts(): void {
+    const resp = this.opts.columnOpts;
+    if (!resp) return;
+    const bk = resp.breakpoints;
+    if (!resp.columnWidth && !bk?.length) {
+      delete this.opts.columnOpts;
+    } else {
+      if (bk && bk.length > 1) {
+        bk.sort((a, b) => (b.w || 0) - (a.w || 0));
+        delete resp.columnWidth; // breakpoints wins if both set
+      }
+      resp.columnMax ??= 12; // set resonable limit ?
+    }
   }
 
   private _updateColumnVar(opts: GridStackOptions = this.opts): void {
@@ -1599,7 +1602,8 @@ export class GridStack {
     // responsive column take over actual count (keep what we have now)
     if (o.columnOpts) {
       const hadColumnOpts = !!this.opts.columnOpts;
-      this.opts.columnOpts = o.columnOpts;
+      this.opts.columnOpts = Utils.cloneDeep(o.columnOpts);
+      this._initColumnOpts();
       if (hadColumnOpts !== !!this.opts.columnOpts) this._updateResizeEvent();
       this.checkDynamicColumn();
     } else if (o.columnOpts === null && this.opts.columnOpts) { // delete update cmd
