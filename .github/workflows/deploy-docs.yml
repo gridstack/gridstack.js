@@ -29,8 +29,8 @@ jobs:
 
     - name: Build main library
       run: |
-        grunt
-        webpack
+        npx grunt
+        npx webpack
         npx tsc --project tsconfig.docs.json --stripInternal
 
     - name: Install Angular dependencies
