@@ -1858,4 +1858,43 @@ describe('regression >', () => {
       expect(find('s1').y).toBe(2); // pushed down out of the way, within the sub-grid
     });
   });
+
+  describe('2388 resizing at the bottom of a scrolled grid >', () => {
+    const mouse = (type: string, x: number, y: number, target: EventTarget = document) => {
+      target.dispatchEvent(new MouseEvent(type, {bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y}));
+    };
+    const origRect = Element.prototype.getBoundingClientRect;
+    beforeEach(() => {
+      document.body.insertAdjacentHTML('afterbegin', gridstackEmptyHTML);
+    });
+    afterEach(() => {
+      Element.prototype.getBoundingClientRect = origRect;
+      document.body.removeChild(document.getElementById('gs-cont')!);
+    });
+
+    it('does not shrink the grid (which would clamp the scroll position and collapse the item) until resizestop', () => {
+      grid = GridStack.init({cellHeight: 80, column: 12, children: [{id: 'A', x: 0, y: 0, w: 4, h: 2}, {id: 'Z', x: 0, y: 2, w: 12, h: 8}]});
+      const Z = findEl('Z');
+      // jsdom has no layout: Z is 8 rows tall below 2 rows
+      Element.prototype.getBoundingClientRect = function(this: Element) {
+        const probe = (this as HTMLElement).style?.zIndex === '-999999'; // Utils.getValuesFromTransformedElement() 1000px probe: no scale
+        const r = probe ? {top: 0, height: 1000} : this === Z ? {top: 160, height: 640} : {top: 0, height: 800};
+        const w = probe ? 1000 : 960;
+        return {x: 0, y: r.top, left: 0, top: r.top, right: w, bottom: r.top + r.height, width: w, height: r.height, toJSON: () => ({})} as DOMRect;
+      };
+      const rows = () => Number(grid.el.getAttribute('gs-current-row'));
+      expect(rows()).toBe(10);
+
+      const handle = Z.querySelector('.ui-resizable-se')!;
+      mouse('mousedown', 900, 795, handle);
+      mouse('mousemove', 900, 790);
+      mouse('mousemove', 900, 795 - 170); // ~2 rows up
+      expect(Z.gridstackNode!.h).toBe(6);
+      expect(rows()).toBe(10); // still as tall: shrinking now would make the browser clamp scrollTop under the mouse
+
+      mouse('mouseup', 900, 795 - 170);
+      expect(Z.gridstackNode!.h).toBe(6);
+      expect(rows()).toBe(8); // now we shrink
+    });
+  });
 });
