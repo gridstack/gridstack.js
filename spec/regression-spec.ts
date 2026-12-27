@@ -1,5 +1,5 @@
 import { GridItemHTMLElement, GridStack, GridStackWidget } from '../src/gridstack';
-import type { GridStackNode, GridStackMode } from '../src/types';
+import type { GridStackNode, GridStackMode, GridStackOptions } from '../src/types';
 import { Utils } from '../src/utils';
 import { DDElement } from '../src/dd-element';
 import { DDDraggable } from '../src/dd-draggable';
@@ -455,6 +455,23 @@ describe('regression >', () => {
       expect(grid.getCellHeight(true)).toBe(300);
       grid.cellHeight(70);
       expect(grid.getCellHeight(true)).toBe(70); // switched back off
+    });
+
+    it('is saved with the grid options, so a reloaded grid still fills', () => {
+      document.body.insertAdjacentHTML('afterbegin', container());
+      setHeight(600);
+      grid = GridStack.init({column: 3, row: 2, cellHeight: 'fill', margin: 0});
+      const saved = grid.save(true, true) as GridStackOptions;
+      expect(saved.cellHeight).toBe('fill');
+
+      document.getElementById('gs-cont')!.remove();
+      document.body.insertAdjacentHTML('afterbegin', container());
+      setHeight(400);
+      grid = GridStack.init(saved);
+      expect(grid.getCellHeight(true)).toBe(200);
+
+      grid.cellHeight(70);
+      expect((grid.save(true, true) as GridStackOptions).cellHeight).toBe(70);
     });
   });
 
