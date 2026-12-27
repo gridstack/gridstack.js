@@ -547,11 +547,18 @@ export class GridStack {
       grid = grid.parentGridNode?.grid;
     }
     //... and set the create options
+    const subOpts: GridStackOptions = { ...(subGridTemplate || {}), ...(ops || node!.subGridOpts || {}) };
+    // by default sub-grid inherit from us | parent, other than id, children, etc...
+    const parentOpts = { ...this.opts };
+    // our sides & units were computed from our own margin/cellHeight, so they don't apply to the ones the sub-grid sets
+    if (subOpts.margin !== undefined) {
+      delete parentOpts.marginTop; delete parentOpts.marginRight; delete parentOpts.marginBottom; delete parentOpts.marginLeft;
+      delete parentOpts.marginUnit;
+    }
+    if (subOpts.cellHeight !== undefined) delete parentOpts.cellHeightUnit;
     ops = Utils.cloneDeep({
-      // by default sub-grid inherit from us | parent, other than id, children, etc...
-      ...this.opts, id: undefined, children: undefined, column: 'auto', columnOpts: undefined, layout: 'list', subGridOpts: undefined,
-      ...(subGridTemplate || {}),
-      ...(ops || node!.subGridOpts || {})
+      ...parentOpts, id: undefined, children: undefined, column: 'auto', columnOpts: undefined, layout: 'list', subGridOpts: undefined,
+      ...subOpts
     });
     node!.subGridOpts = ops;
 

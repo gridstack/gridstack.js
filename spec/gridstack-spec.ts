@@ -1886,6 +1886,29 @@ describe('gridstack >', () => {
       expect(saved[0].subGridOpts!.children![0].id).toBe('kid');
     });
 
+    it('should use the margin and cellHeight set in subGridOpts rather than the parent ones >', () => {
+      grid = GridStack.addGrid(parent, {margin: '1rem', cellHeight: '5rem', children: [
+        {id: 'own', w: 4, h: 4, subGridOpts: {margin: 5, cellHeight: 50, children: [{id: 'a'}]}},
+        {id: 'side', w: 4, h: 4, subGridOpts: {margin: '2px 4px', children: [{id: 'b'}]}},
+        {id: 'inherit', w: 4, h: 4, subGridOpts: {children: [{id: 'c'}]}}
+      ]})!;
+      const css = (id: string, name: string) => find(id).subGrid!.el.style.getPropertyValue(name);
+      expect(css('own', '--gs-item-margin-top')).toBe('5px');
+      expect(css('own', '--gs-item-margin-left')).toBe('5px');
+      expect(css('own', '--gs-cell-height')).toBe('50px');
+      expect(css('side', '--gs-item-margin-top')).toBe('2px');
+      expect(css('side', '--gs-item-margin-left')).toBe('4px');
+      expect(css('inherit', '--gs-cell-height')).toBe('5rem');
+    });
+
+    it('should use the margin of the parent subGridOpts template >', () => {
+      grid = GridStack.addGrid(parent, {margin: 20, subGridOpts: {margin: 5}, children: [
+        {id: 'sub', w: 4, h: 4, subGridOpts: {children: [{id: 'a'}]}}
+      ]})!;
+      expect(grid.getMargin()).toBe(20);
+      expect(find('sub').subGrid!.getMargin()).toBe(5);
+    });
+
     it('should turn an item into a sub grid and back >', () => {
       grid = GridStack.addGrid(parent, {children: [{id: 'a'}, {id: 'b'}]})!;
       grid.makeSubGrid(findEl('a'));
