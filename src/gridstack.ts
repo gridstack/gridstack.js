@@ -1269,7 +1269,7 @@ export class GridStack {
    * console.log('Current mode:', mode);
    */
   public getMode(): GridStackMode {
-    return this.engine.mode;
+    return this.engine._realMode; // not the temporary one while in batchUpdate()
   }
 
   /**

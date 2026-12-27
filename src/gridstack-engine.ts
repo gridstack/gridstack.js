@@ -104,7 +104,7 @@ export class GridStackEngine {
   }
 
   /** @internal the mode we will actually end up in: batchUpdate() temporarily forces 'float' so things can go anywhere */
-  protected get _realMode(): GridStackMode {
+  public get _realMode(): GridStackMode {
     return this.batchMode ? (this._prevMode || 'top') : this.mode;
   }
 
@@ -433,6 +433,7 @@ export class GridStackEngine {
    * engine.mode = 'list';  // continuous sequential reflow
    */
   public set mode(val: GridStackMode) {
+    if (this.batchMode) { this._prevMode = val; return; } // temporarily 'float', so change what we go back to (and pack) when done
     if (this._mode === val) return;
     this._mode = val || 'top';
     if (this._mode !== 'float') {
