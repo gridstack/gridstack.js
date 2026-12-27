@@ -157,6 +157,7 @@ Change log
 * fix: [#3487](https://github.com/gridstack/gridstack.js/pull/3487) `Utils.findInGrid()` now searches sub-grids by default and at every depth - thank you [Ofri Peretz](https://github.com/ofri-peretz)
 * fix: [#3494](https://github.com/gridstack/gridstack.js/pull/3494) `maxRow` checks no longer react to locked items that are not in the way - thank you [AurkoDatta](https://github.com/AurkoDatta)
 * fix: [#2388](https://github.com/gridstack/gridstack.js/issues/2388) shrinking an item at the bottom of a scrolled grid no longer collapses it to min height - the grid keeps its height until the resize ends, so the browser does not pull the scroll position under the mouse
+* fix: [#2945](https://github.com/gridstack/gridstack.js/issues/2945) `cellHeight:'auto'` no longer flickers the scrollbar on and off
 
 ## 14.1.1 (2026-11-16)
 * feat: [#3463](https://github.com/gridstack/gridstack.js/pull/3463) drop target goes by the grabbed handle (min 10%) rather than the whole widget, so widgets dragged by a header follow the mouse more closely
