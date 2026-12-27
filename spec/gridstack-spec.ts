@@ -1584,6 +1584,29 @@ describe('gridstack >', () => {
       expect(grid.getColumn()).toBe(12);
     });
 
+    it('should handle columnOpts set later like the ones passed to init() >', () => {
+      setWindowWidth(1000);
+      grid = GridStack.init();
+      // passed out of order on purpose - the order shouldn't matter
+      const columnOpts = {breakpointForWindow: true, breakpoints: [{w: 500, c: 3}, {w: 700, c: 6}]};
+      grid.updateOptions({columnOpts});
+      expect(grid.getColumn()).toBe(12);
+      resizeTo(600);
+      expect(grid.getColumn()).toBe(6);
+      resizeTo(400);
+      expect(grid.getColumn()).toBe(3);
+      resizeTo(1000); // wider than any breakpoint -> back to the max
+      expect(grid.getColumn()).toBe(12);
+      expect(columnOpts.breakpoints[0].w).toBe(500); // caller's object isn't changed
+
+      grid.updateOptions({columnOpts: {breakpointForWindow: true, columnWidth: 100}});
+      expect(grid.getColumn()).toBe(10);
+      resizeTo(350);
+      expect(grid.getColumn()).toBe(4);
+      resizeTo(2000); // capped by columnMax
+      expect(grid.getColumn()).toBe(12);
+    });
+
     it('should stop responding once columnOpts is removed >', () => {
       grid = GridStack.init({columnOpts: {breakpointForWindow: true, columnWidth: 100}});
       grid.updateOptions({columnOpts: null});
