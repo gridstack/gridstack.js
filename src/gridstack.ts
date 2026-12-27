@@ -1621,6 +1621,8 @@ export class GridStack {
     GridStack.getElements(els).forEach(el => {
       const n = el?.gridstackNode;
       if (!n) return;
+      // item of a nested grid (sub-grid events bubble to the top grid): let the owning grid do it (#3173)
+      if (n.grid && n.grid !== this) { n.grid.update(el, opt); return; }
       const w = {...Utils.copyPos({}, n), ...Utils.cloneDeep(opt)}; // make a copy we can modify in case they re-use it or multiple items
       this.engine.nodeBoundFix(w);
       delete w.autoPosition;

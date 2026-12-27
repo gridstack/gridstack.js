@@ -152,6 +152,10 @@ Change log
 
 ## 14.1.2 (TBD)
 * fix: [#2718](https://github.com/gridstack/gridstack.js/issues/2718), [#2235](https://github.com/gridstack/gridstack.js/issues/2235) loading a layout at a smaller (breakpoint) column count scales it down like a column change would
+* fix: [#3173](https://github.com/gridstack/gridstack.js/issues/3173) `update()` called on the parent grid for a nested item (ex: from a top grid event handler) now lets the owning sub-grid do it - the item no longer snaps back to its old size on the next drag or Esc
+* fix: [#3470](https://github.com/gridstack/gridstack.js/issues/3470) RTL grids: an external drag (`GridStack.setupDragIn()`) now uses the target grid's right edge, so the placeholder and the dropped position match - thank you [jjohnnystwsss](https://github.com/jjohnnystwsss)
+* fix: [#3487](https://github.com/gridstack/gridstack.js/pull/3487) `Utils.findInGrid()` now searches sub-grids by default and at every depth - thank you [Ofri Peretz](https://github.com/ofri-peretz)
+* fix: [#3494](https://github.com/gridstack/gridstack.js/pull/3494) `maxRow` checks no longer react to locked items that are not in the way - thank you [AurkoDatta](https://github.com/AurkoDatta)
 
 ## 14.1.1 (2026-11-16)
 * feat: [#3463](https://github.com/gridstack/gridstack.js/pull/3463) drop target goes by the grabbed handle (min 10%) rather than the whole widget, so widgets dragged by a header follow the mouse more closely
