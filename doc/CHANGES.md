@@ -5,6 +5,7 @@ Change log
 <!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 **Table of Contents**  *generated with [DocToc](http://doctoc.herokuapp.com/)*
 
+- [14.1.2 (TBD)](#1412-tbd)
 - [14.1.1 (2026-11-16)](#1411-2026-11-16)
 - [14.1.0 (2026-11-04)](#1410-2026-11-04)
 - [14.0.0 (2026-09-20)](#1400-2026-09-20)
@@ -148,6 +149,9 @@ Change log
 - [v0.1.0 (2014-11-18)](#v010-2014-11-18)
 
 <!-- END doctoc generated TOC please keep comment here to allow auto update -->
+
+## 14.1.2 (TBD)
+* fix: [#2718](https://github.com/gridstack/gridstack.js/issues/2718), [#2235](https://github.com/gridstack/gridstack.js/issues/2235) loading a layout at a smaller (breakpoint) column count scales it down like a column change would
 
 ## 14.1.1 (2026-11-16)
 * feat: [#3463](https://github.com/gridstack/gridstack.js/pull/3463) drop target goes by the grabbed handle (min 10%) rather than the whole widget, so widgets dragged by a header follow the mouse more closely
