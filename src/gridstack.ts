@@ -1807,10 +1807,8 @@ export class GridStack {
         rot.x = n!.x! + pivotX - (n!.h! - (pivotY+1));
         rot.y = (n!.y! + pivotY) - pivotX;
       }
-      const rotRec = rot as Record<string, unknown>;
-      Object.keys(rotRec).forEach(k => { if (rotRec[k] === undefined) delete rotRec[k]; });
       const _orig = n!._orig;
-      this.update(el, rot);
+      this.update(el, rot); // Note: undefined min/max must be passed as well, to clear the ones that went to the other side
       n!._orig = _orig; // restore as move() will delete it
     });
     return this;

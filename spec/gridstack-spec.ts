@@ -1612,6 +1612,21 @@ describe('gridstack >', () => {
       expect(n.minW).toBe(2); expect(n.maxW).toBe(3);
       expect(n.minH).toBe(1); expect(n.maxH).toBe(6);
     });
+    it('should move a constrain set on one side only to the other side >', () => {
+      grid = GridStack.init({cellHeight: 80});
+      grid.update(findEl('gsItem1'), {minW: 3}); // 4x2
+      const size = () => { const {w, h, minW, minH, maxW, maxH} = find('gsItem1'); return {w, h, minW, minH, maxW, maxH}; };
+      const before = size();
+
+      grid.rotate(findEl('gsItem1'));
+      expect(size()).toEqual({w: 2, h: 4, minW: undefined, minH: 3, maxW: undefined, maxH: undefined});
+      grid.rotate(findEl('gsItem1'));
+      expect(size()).toEqual(before);
+
+      grid.update(findEl('gsItem1'), {minW: 0, maxH: 3});
+      grid.rotate(findEl('gsItem1'));
+      expect(size()).toEqual({w: 2, h: 4, minW: undefined, minH: undefined, maxW: 3, maxH: undefined});
+    });
     it('should not rotate a locked/no-resize item >', () => {
       grid = GridStack.init({cellHeight: 80});
       grid.update(findEl('gsItem1'), {noResize: true});
