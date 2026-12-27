@@ -2753,6 +2753,9 @@ export class GridStack {
         // finally check to make sure we actually have space left #1571 #2633
         if (canAccept && node && this.opts.maxRow) {
           const n = { w: node.w, h: node.h, minW: node.minW, minH: node.minH }; // only width/height matters and autoPosition
+          // test the h we'd end up with: nodeBoundFix() clamps it to maxRow on insert #3198
+          const maxRow = this.opts.maxRow;
+          if (n.h! > maxRow && (!n.minH || n.minH <= maxRow)) n.h = maxRow;
           canAccept = this.engine.willItFit(n);
         }
         return canAccept;
