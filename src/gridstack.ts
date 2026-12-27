@@ -1300,7 +1300,10 @@ export class GridStack {
     const columnWidth = (box.width / this.getColumn());
     const rowHeight = (box.height / parseInt(this.el.getAttribute('gs-current-row') || '0'));
 
-    return { x: Math.floor(relativeLeft / columnWidth), y: Math.floor(relativeTop / rowHeight) };
+    let x = Math.floor(relativeLeft / columnWidth);
+    if (this.opts.rtl) x = this.getColumn() - 1 - x; // columns start at the grid's right edge
+
+    return { x, y: Math.floor(relativeTop / rowHeight) };
   }
 
   /**

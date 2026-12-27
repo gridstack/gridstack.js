@@ -1423,6 +1423,17 @@ describe('gridstack >', () => {
       grid = GridStack.init(options);
       expect(grid.el.classList.contains('grid-stack-rtl')).toBe(false);
     });
+    it('should count the columns of getCellFromPixel() from the right >', () => {
+      const cells = (rtl: boolean) => {
+        grid = GridStack.init({column: 12, row: 2, rtl});
+        grid.el.getBoundingClientRect = () => ({left: 100, right: 1300, width: 1200, top: 0, bottom: 200, height: 200, x: 100, y: 0}) as DOMRect;
+        const res = [100, 250, 1250].map(left => grid.getCellFromPixel({left, top: 150}, true));
+        grid.destroy(false);
+        return res;
+      };
+      expect(cells(false)).toEqual([{x: 0, y: 1}, {x: 1, y: 1}, {x: 11, y: 1}]);
+      expect(cells(true)).toEqual([{x: 11, y: 1}, {x: 10, y: 1}, {x: 0, y: 1}]);
+    });
   }); 
 
   describe('grid.enableMove', () => {
