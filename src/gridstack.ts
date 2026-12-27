@@ -713,6 +713,8 @@ export class GridStack {
       if (o.rtl === (this.el.style.direction === 'rtl')) { o.rtl = 'auto' }
       if (this._isAutoCellHeight) {
         o.cellHeight = 'auto'
+      } else if (this._isFillCellHeight) {
+        o.cellHeight = 'fill';
       }
       if (this._autoColumn) {
         o.column = 'auto';
