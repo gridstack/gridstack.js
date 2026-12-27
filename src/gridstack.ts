@@ -1489,6 +1489,7 @@ export class GridStack {
       }
       delete n.el!.gridstackNode;
       if (!this.opts.staticGrid) this._removeDD(n.el!);
+      if (removeDOM) n.el!.remove(); // in batch mode engine.removeAll doesn't call back to remove DOM
     });
     this.engine.removeAll(removeDOM, triggerEvent);
     if (triggerEvent) this._triggerRemoveEvent();

@@ -715,6 +715,24 @@ describe('gridstack >', () => {
       expect(grid.engine.nodes).toEqual([]);
       expect(document.getElementById('item1')).toBe(null);
     });
+    it('should remove all children in batch mode >', () => {
+      grid = GridStack.init();
+      const removed: GridStackNode[] = [];
+      grid.on('removed', (event: Event, nodes: GridStackNode[]) => { removed.push(...nodes); });
+      grid.batchUpdate();
+      grid.removeAll();
+      grid.addWidget({id: 'new', x: 0, y: 0});
+      grid.batchUpdate(false);
+      expect(grid.engine.nodes.map(n => n.id)).toEqual(['new']);
+      expect(grid.getGridItems()).toEqual([grid.engine.nodes[0].el]);
+      expect(removed.length).toBe(2);
+    });
+    it('should leave DOM behind in batch mode when asked to >', () => {
+      grid = GridStack.init();
+      grid.batchUpdate().removeAll(false).batchUpdate(false);
+      expect(grid.engine.nodes).toEqual([]);
+      expect(document.getElementById('item1')).not.toBe(null);
+    });
     it('should remove gridstack part, leave DOM behind >', () => {
       grid = GridStack.init();
       grid.removeAll(false);
