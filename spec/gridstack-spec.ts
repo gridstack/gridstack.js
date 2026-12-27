@@ -2162,6 +2162,24 @@ describe('gridstack >', () => {
     afterEach(() => {
       document.body.removeChild(document.getElementById('gs-cont'));
     });
+    it('should not move widgets when removing the row limit (0)', () => {
+      grid.removeAll().mode('float');
+      grid.load([{id: 'a', x: 0, y: 5}, {id: 'b', x: 3, y: 3}]);
+      const pos = () => ['a', 'b'].map(id => { const n = grid.engine.nodes.find(n => n.id === id)!; return [n.x, n.y]; });
+
+      grid.updateOptions({maxRow: 10});
+      grid.updateOptions({maxRow: 0});
+      expect(grid.engine.maxRow).toBe(0);
+      expect(pos()).toEqual([[0, 5], [3, 3]]);
+
+      grid.updateOptions({row: 10});
+      grid.updateOptions({row: 0});
+      expect(grid.engine.maxRow).toBe(0);
+      expect(pos()).toEqual([[0, 5], [3, 3]]);
+
+      grid.updateOptions({maxRow: 4}); // but an actual limit still does
+      expect(grid.engine.getRow()).toBeLessThanOrEqual(4);
+    });
     it('update all values supported', () => {
       grid.updateOptions({
         cellHeight: '40px',
