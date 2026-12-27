@@ -5,7 +5,7 @@ Change log
 <!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 **Table of Contents**  *generated with [DocToc](http://doctoc.herokuapp.com/)*
 
-- [14.1.2 (TBD)](#1412-tbd)
+- [14.1.2 (2026-12-27)](#1412-2026-12-27)
 - [14.1.1 (2026-11-16)](#1411-2026-11-16)
 - [14.1.0 (2026-11-04)](#1410-2026-11-04)
 - [14.0.0 (2026-09-20)](#1400-2026-09-20)
@@ -150,7 +150,7 @@ Change log
 
 <!-- END doctoc generated TOC please keep comment here to allow auto update -->
 
-## 14.1.2 (TBD)
+## 14.1.2 (2026-12-27)
 * fix: [#2718](https://github.com/gridstack/gridstack.js/issues/2718), [#2235](https://github.com/gridstack/gridstack.js/issues/2235) loading a layout at a smaller (breakpoint) column count scales it down like a column change would
 * fix: [#3173](https://github.com/gridstack/gridstack.js/issues/3173) `update()` called on the parent grid for a nested item (ex: from a top grid event handler) now lets the owning sub-grid do it - the item no longer snaps back to its old size on the next drag or Esc
 * fix: [#3470](https://github.com/gridstack/gridstack.js/issues/3470) RTL grids: an external drag (`GridStack.setupDragIn()`) now uses the target grid's right edge, so the placeholder and the dropped position match - thank you [jjohnnystwsss](https://github.com/jjohnnystwsss)
@@ -161,6 +161,15 @@ Change log
 * fix: [#2575](https://github.com/gridstack/gridstack.js/issues/2575) css transform scale: dropping into a grid now uses that grid's own scale (not the one the item came from), with x/y scales no longer swapped, so items land under the cursor - non uniform scales, grids scaled differently, and dropping right as you enter
 * fix: [#2235](https://github.com/gridstack/gridstack.js/issues/2235) calling `column()` directly now also updates nested `column:'auto'` sub-grids (they only followed a window resize)
 * fix: [#3198](https://github.com/gridstack/gridstack.js/issues/3198) a widget taller than a `maxRow` sub-grid can be dropped into it (shrunk to fit, as `addWidget()` does) instead of being refused
+* thank you [loocnguyn](https://github.com/loocnguyn) for a batch of fixes:
+  * [#3496](https://github.com/gridstack/gridstack.js/pull/3496) sub-grid uses its own `margin` and `cellHeight` unit
+  * [#3497](https://github.com/gridstack/gridstack.js/pull/3497) `removeAll()` removes the DOM items in batch mode
+  * [#3499](https://github.com/gridstack/gridstack.js/pull/3499) `updateOptions({columnOpts})` works like in `init()`
+  * [#3500](https://github.com/gridstack/gridstack.js/pull/3500) `rotate()` moves a min/max set on one side only
+  * [#3501](https://github.com/gridstack/gridstack.js/pull/3501) `mode()` set during `batchUpdate()` is no longer lost
+  * [#3502](https://github.com/gridstack/gridstack.js/pull/3502) `save()` keeps `cellHeight: 'fill'`
+  * [#3503](https://github.com/gridstack/gridstack.js/pull/3503) `updateOptions({maxRow: 0})` no longer compacts the grid
+  * [#3504](https://github.com/gridstack/gridstack.js/pull/3504) `getCellFromPixel()` returns the right column in RTL grids
 
 ## 14.1.1 (2026-11-16)
 * feat: [#3463](https://github.com/gridstack/gridstack.js/pull/3463) drop target goes by the grabbed handle (min 10%) rather than the whole widget, so widgets dragged by a header follow the mouse more closely

@@ -1,5 +1,5 @@
 /**
- * gridstack-item.component.ts 14.1.1
+ * gridstack-item.component.ts 14.1.2
  * Copyright (c) 2026 Alain Dumesny - see GridStack root license
  */
 
