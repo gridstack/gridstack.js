@@ -865,6 +865,8 @@ export class GridStack {
           const sub = item.el!.querySelector('.grid-stack') as GridHTMLElement;
           if (sub && sub.gridstack) {
             sub.gridstack.load(w.subGridOpts.children); // TODO: support updating grid options ?
+          } else {
+            this.makeSubGrid(item.el!, undefined, undefined, false); // was a regular item until now
           }
         }
       } else if (addRemove) {
