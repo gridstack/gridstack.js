@@ -222,6 +222,13 @@ describe('gridstack utils', () => {
       expect(f).toEqual({first: 1, _dontskip: {second: 2}});
       expect(z).toEqual({first: 1, _dontskip: {second: 'two'}});
     });
+    it('should copy a Date', () => {
+      const g = {first: new Date(5), second: [{third: new Date(10)}]};
+      const z = Utils.cloneDeep(g);
+      expect(z).toEqual({first: new Date(5), second: [{third: new Date(10)}]});
+      z.first.setTime(0);
+      expect(g.first.getTime()).toBe(5);
+    });
   });
   describe('removeInternalAndSame', () => {
     it('should remove internal and same', () => {
