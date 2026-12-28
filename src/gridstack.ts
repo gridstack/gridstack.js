@@ -1678,6 +1678,7 @@ export class GridStack {
       // move/resize widget if anything changed
       const keys = ['x', 'y', 'w', 'h'];
       let m: GridStackWidget | undefined;
+      let fitContent = 'sizeToContent' in w && w.sizeToContent !== n.sizeToContent;
       const wRec = w as Record<string, unknown>;
       const nRec = n as Record<string, unknown>;
       if (keys.some(k => wRec[k] !== undefined && wRec[k] !== nRec[k])) {
@@ -1699,6 +1700,7 @@ export class GridStack {
         if (itemContent && itemContent.textContent !== w.content) {
           n.content = w.content;
           GridStack.renderCB!(itemContent, w);
+          fitContent = true;
           // restore any sub-grid back
           if (n.subGrid?.el) {
             itemContent.appendChild(n.subGrid.el);
@@ -1738,6 +1740,7 @@ export class GridStack {
       if (m || changed) {
         this._writeAttr(el, n);
       }
+      if (fitContent) this._initSizeToContent(n);
       if (ddChanged) {
         this.prepareDragDrop(n.el!);
       }
@@ -2065,9 +2068,7 @@ export class GridStack {
     // write the dom sizes and class
     this._writeAttr(el, node);
     el.classList.add(gridDefaults.itemClass!, this.opts.itemClass!);
-    const sizeToContent = Utils.shouldSizeToContent(node);
-    sizeToContent ? el.classList.add('size-to-content') : el.classList.remove('size-to-content');
-    if (sizeToContent) this.resizeToContentCheck(false, node);
+    this._initSizeToContent(node);
 
     if (!Utils.lazyLoad(node) || !node.visibleObservable) {
       // Items created via addRemoveCB (e.g. React/Angular wrappers) bypass createWidgetDivs,
@@ -2261,6 +2262,16 @@ export class GridStack {
     this.batchUpdate(false);
 
     return this;
+  }
+
+  /** set the CSS class, and if we size to content do it now as well as when the grid width changes */
+  private _initSizeToContent(n: GridStackNode): void {
+    const sizeToContent = Utils.shouldSizeToContent(n);
+    n.el!.classList.toggle('size-to-content', sizeToContent);
+    if (sizeToContent) {
+      this.resizeToContentCheck(false, n);
+      this._updateResizeEvent();
+    }
   }
 
   /** resizes content for given node (or all) if shouldSizeToContent() is true */

@@ -2264,6 +2264,71 @@ describe('gridstack >', () => {
   // describe('stylesheet', () => {});
 
   
+  describe('sizeToContent >', () => {
+    let sized: (string | undefined)[];
+    beforeEach(() => {
+      document.body.insertAdjacentHTML('afterbegin', gridstackEmptyHTML);
+      sized = [];
+      GridStack.resizeToContentCB = el => sized.push(el.gridstackNode!.id);
+    });
+    afterEach(() => {
+      delete GridStack.resizeToContentCB;
+      document.body.removeChild(document.getElementById('gs-cont')!);
+    });
+    it('should follow update() >', () => {
+      grid = GridStack.init({cellHeight: 50, children: [{id: 'a', content: 'one'}, {id: 'b'}]});
+      const el = findEl('a');
+      expect(sized).toEqual([]);
+
+      grid.update(el, {sizeToContent: true});
+      expect(sized).toEqual(['a']);
+      expect(el.classList.contains('size-to-content')).toBe(true);
+
+      grid.update(el, {content: 'two'});
+      expect(sized).toEqual(['a', 'a']);
+
+      grid.update(el, {noMove: true}); // nothing to do with the content
+      expect(sized).toEqual(['a', 'a']);
+
+      grid.update(el, {sizeToContent: false});
+      grid.update(el, {content: 'three'});
+      expect(sized).toEqual(['a', 'a']);
+      expect(el.classList.contains('size-to-content')).toBe(false);
+    });
+    it('should follow the grid width for a widget added or updated after init >', () => {
+      vi.useFakeTimers();
+      const observers: (() => void)[] = [];
+      vi.stubGlobal('ResizeObserver', function(onResize: () => void) {
+        observers.push(onResize);
+        return {observe: vi.fn(), disconnect: vi.fn()};
+      });
+      try {
+        grid = GridStack.init({cellHeight: 50, children: [{id: 'a'}]});
+        expect(observers.length).toBe(0); // nothing depends on our size yet
+        grid.addWidget({id: 'b', sizeToContent: true});
+        grid.addWidget({id: 'c', sizeToContent: true});
+        expect(observers.length).toBe(1);
+
+        const resizeTo = (width: number) => {
+          Object.defineProperty(grid.el, 'clientWidth', {value: width, configurable: true});
+          observers[0]();
+          vi.runAllTimers();
+        };
+        resizeTo(800); // browser calls it once on start
+        sized = [];
+        resizeTo(400);
+        expect(sized).toEqual(['b', 'c']);
+        grid.update(findEl('a'), {sizeToContent: true});
+        sized = [];
+        resizeTo(600);
+        expect(sized).toEqual(['a', 'b', 'c']);
+      } finally {
+        vi.unstubAllGlobals();
+        vi.useRealTimers();
+      }
+    });
+  });
+
   describe('updateOptions()', () => {
     let grid: GridStack;
     beforeEach(() => {
