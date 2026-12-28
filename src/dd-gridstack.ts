@@ -3,7 +3,6 @@
  * Copyright (c) 2021-2026 Alain Dumesny - see GridStack root license
  */
 
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import { GridItemHTMLElement, GridStackElement, DDDragOpt } from './types';
 import { Utils } from './utils';
 import { DDManager } from './dd-manager';

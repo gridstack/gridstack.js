@@ -236,7 +236,6 @@ export class GridstackComponent implements OnInit, AfterContentInit, OnDestroy {
    * This is used as the default `component` key in widget JSON.
    */
   public static getSelector(type: Type<object>): string {
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     return reflectComponentType(type)!.selector;
   }
 

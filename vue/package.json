@@ -4,31 +4,21 @@
   "version": "14.1.2",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "start": "vite",
-    "build": "vue-tsc -b && vite build",
+    "dev": "../node_modules/.bin/vite",
+    "start": "../node_modules/.bin/vite",
+    "build": "vue-tsc -b && ../node_modules/.bin/vite build",
     "build:lib": "cd projects/lib && ../../node_modules/.bin/vue-tsc -p tsconfig.build.json",
-    "lint": "eslint .",
-    "preview": "vite preview",
-    "test": "vitest --config vitest.config.ts",
-    "test:ui": "vitest --config vitest.config.ts --ui"
+    "lint": "../node_modules/.bin/eslint .",
+    "preview": "../node_modules/.bin/vite preview",
+    "test": "../node_modules/.bin/vitest --config vitest.config.ts",
+    "test:ui": "../node_modules/.bin/vitest --config vitest.config.ts --ui"
   },
   "dependencies": {
     "vue": "^3.5.13"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^5.2.3",
-    "@vitest/ui": "^4.1.0",
+    "@vitejs/plugin-vue": "^6.0.0",
     "@vue/test-utils": "^2.4.6",
-    "eslint": "^9.9.0",
-    "globals": "^15.9.0",
-    "jsdom": "^26.1.0",
-    "typescript": "^5.5.3",
-    "vite": "^6.4.6",
-    "vitest": "^4.1.0",
     "vue-tsc": "^2.2.10"
-  },
-  "resolutions": {
-    "vite": "^6.4.6"
   }
 }

@@ -4,14 +4,14 @@
   "version": "14.1.2",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "start": "vite",
-    "build": "tsc -b && vite build",
+    "dev": "../node_modules/.bin/vite",
+    "start": "../node_modules/.bin/vite",
+    "build": "../node_modules/.bin/tsc -b && ../node_modules/.bin/vite build",
     "build:lib": "cd projects/lib && ../../../node_modules/.bin/tsc -p tsconfig.build.json",
-    "lint": "eslint .",
-    "preview": "vite preview",
-    "test": "vitest --config vitest.config.ts",
-    "test:ui": "vitest --config vitest.config.ts --ui"
+    "lint": "../node_modules/.bin/eslint .",
+    "preview": "../node_modules/.bin/vite preview",
+    "test": "../node_modules/.bin/vitest --config vitest.config.ts",
+    "test:ui": "../node_modules/.bin/vitest --config vitest.config.ts --ui"
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -19,22 +19,10 @@
     "react-fast-compare": "^3.2.2"
   },
   "devDependencies": {
-    "@eslint/js": "^9.9.0",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react-swc": "^4.0.0",
-    "@vitest/ui": "^4.1.0",
-    "eslint": "^9.9.0",
     "eslint-plugin-react-hooks": "^5.1.0-rc.0",
-    "eslint-plugin-react-refresh": "^0.4.9",
-    "globals": "^15.9.0",
-    "jsdom": "^26.1.0",
-    "typescript": "^5.5.3",
-    "typescript-eslint": "^8.0.1",
-    "vite": "^6.4.6",
-    "vitest": "^4.1.0"
-  },
-  "resolutions": {
-    "vite": "^6.4.6"
+    "eslint-plugin-react-refresh": "^0.4.9"
   }
 }

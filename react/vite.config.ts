@@ -14,6 +14,8 @@ export default defineConfig({
           new URL('./projects/lib/src/index.ts', import.meta.url)
         ),
       },
+      // gridstack css → local build (no gridstack package installed here; needs `yarn build:core` first)
+      { find: /^gridstack\/dist\/gridstack\.css$/, replacement: fileURLToPath(new URL('../dist/gridstack.css', import.meta.url)) },
       // Core gridstack: use local src so local patches (e.g. lazy-load drag fix) apply.
       // Regex exact-match avoids clobbering gridstack/dist/gridstack.css etc.
       {
