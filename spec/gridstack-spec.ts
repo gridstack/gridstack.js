@@ -715,6 +715,24 @@ describe('gridstack >', () => {
       expect(grid.engine.nodes).toEqual([]);
       expect(document.getElementById('item1')).toBe(null);
     });
+    it('should remove all children in batch mode >', () => {
+      grid = GridStack.init();
+      const removed: GridStackNode[] = [];
+      grid.on('removed', (event: Event, nodes: GridStackNode[]) => { removed.push(...nodes); });
+      grid.batchUpdate();
+      grid.removeAll();
+      grid.addWidget({id: 'new', x: 0, y: 0});
+      grid.batchUpdate(false);
+      expect(grid.engine.nodes.map(n => n.id)).toEqual(['new']);
+      expect(grid.getGridItems()).toEqual([grid.engine.nodes[0].el]);
+      expect(removed.length).toBe(2);
+    });
+    it('should leave DOM behind in batch mode when asked to >', () => {
+      grid = GridStack.init();
+      grid.batchUpdate().removeAll(false).batchUpdate(false);
+      expect(grid.engine.nodes).toEqual([]);
+      expect(document.getElementById('item1')).not.toBe(null);
+    });
     it('should remove gridstack part, leave DOM behind >', () => {
       grid = GridStack.init();
       grid.removeAll(false);
@@ -1060,6 +1078,27 @@ describe('gridstack >', () => {
       grid.updateOptions({mode: 'compact'});
       expect(grid.getMode()).toBe('compact');
     });
+    it('should keep a mode set during batchUpdate()', () => {
+      const pos = () => grid.engine.nodes.map(n => ({id: n.id, x: n.x, y: n.y}));
+      grid = GridStack.init({children: [{id: 'a', x: 0, y: 0}]});
+      grid.batchUpdate();
+      expect(grid.getMode()).toBe('top');
+      grid.mode('float').addWidget({id: 'b', x: 3, y: 4});
+      expect(grid.getMode()).toBe('float');
+      grid.batchUpdate(false);
+      expect(grid.getMode()).toBe('float');
+      expect(pos()).toEqual([{id: 'a', x: 0, y: 0}, {id: 'b', x: 3, y: 4}]);
+
+      grid.batchUpdate().mode('top');
+      expect(grid.getMode()).toBe('top');
+      grid.batchUpdate(false);
+      expect(grid.getMode()).toBe('top');
+      expect(pos()).toEqual([{id: 'a', x: 0, y: 0}, {id: 'b', x: 3, y: 0}]);
+
+      grid.batchUpdate().mode('list').batchUpdate(false);
+      expect(grid.getMode()).toBe('list');
+      expect(pos()).toEqual([{id: 'a', x: 0, y: 0}, {id: 'b', x: 1, y: 0}]);
+    });
     it('sub-grid inherits parent mode unless it sets its own', () => {
       grid = reInit({mode: 'list', children: [
         {x: 0, y: 0, w: 2, h: 2, subGridOpts: {children: [{content: 'a'}, {content: 'b'}]}},
@@ -1384,6 +1423,17 @@ describe('gridstack >', () => {
       grid = GridStack.init(options);
       expect(grid.el.classList.contains('grid-stack-rtl')).toBe(false);
     });
+    it('should count the columns of getCellFromPixel() from the right >', () => {
+      const cells = (rtl: boolean) => {
+        grid = GridStack.init({column: 12, row: 2, rtl});
+        grid.el.getBoundingClientRect = () => ({left: 100, right: 1300, width: 1200, top: 0, bottom: 200, height: 200, x: 100, y: 0}) as DOMRect;
+        const res = [100, 250, 1250].map(left => grid.getCellFromPixel({left, top: 150}, true));
+        grid.destroy(false);
+        return res;
+      };
+      expect(cells(false)).toEqual([{x: 0, y: 1}, {x: 1, y: 1}, {x: 11, y: 1}]);
+      expect(cells(true)).toEqual([{x: 11, y: 1}, {x: 10, y: 1}, {x: 0, y: 1}]);
+    });
   }); 
 
   describe('grid.enableMove', () => {
@@ -1584,6 +1634,29 @@ describe('gridstack >', () => {
       expect(grid.getColumn()).toBe(12);
     });
 
+    it('should handle columnOpts set later like the ones passed to init() >', () => {
+      setWindowWidth(1000);
+      grid = GridStack.init();
+      // passed out of order on purpose - the order shouldn't matter
+      const columnOpts = {breakpointForWindow: true, breakpoints: [{w: 500, c: 3}, {w: 700, c: 6}]};
+      grid.updateOptions({columnOpts});
+      expect(grid.getColumn()).toBe(12);
+      resizeTo(600);
+      expect(grid.getColumn()).toBe(6);
+      resizeTo(400);
+      expect(grid.getColumn()).toBe(3);
+      resizeTo(1000); // wider than any breakpoint -> back to the max
+      expect(grid.getColumn()).toBe(12);
+      expect(columnOpts.breakpoints[0].w).toBe(500); // caller's object isn't changed
+
+      grid.updateOptions({columnOpts: {breakpointForWindow: true, columnWidth: 100}});
+      expect(grid.getColumn()).toBe(10);
+      resizeTo(350);
+      expect(grid.getColumn()).toBe(4);
+      resizeTo(2000); // capped by columnMax
+      expect(grid.getColumn()).toBe(12);
+    });
+
     it('should stop responding once columnOpts is removed >', () => {
       grid = GridStack.init({columnOpts: {breakpointForWindow: true, columnWidth: 100}});
       grid.updateOptions({columnOpts: null});
@@ -1611,6 +1684,21 @@ describe('gridstack >', () => {
       expect(n.h).toBe(4);
       expect(n.minW).toBe(2); expect(n.maxW).toBe(3);
       expect(n.minH).toBe(1); expect(n.maxH).toBe(6);
+    });
+    it('should move a constrain set on one side only to the other side >', () => {
+      grid = GridStack.init({cellHeight: 80});
+      grid.update(findEl('gsItem1'), {minW: 3}); // 4x2
+      const size = () => { const {w, h, minW, minH, maxW, maxH} = find('gsItem1'); return {w, h, minW, minH, maxW, maxH}; };
+      const before = size();
+
+      grid.rotate(findEl('gsItem1'));
+      expect(size()).toEqual({w: 2, h: 4, minW: undefined, minH: 3, maxW: undefined, maxH: undefined});
+      grid.rotate(findEl('gsItem1'));
+      expect(size()).toEqual(before);
+
+      grid.update(findEl('gsItem1'), {minW: 0, maxH: 3});
+      grid.rotate(findEl('gsItem1'));
+      expect(size()).toEqual({w: 2, h: 4, minW: undefined, minH: undefined, maxW: 3, maxH: undefined});
     });
     it('should not rotate a locked/no-resize item >', () => {
       grid = GridStack.init({cellHeight: 80});
@@ -1886,13 +1974,21 @@ describe('gridstack >', () => {
       expect(saved[0].subGridOpts!.children![0].id).toBe('kid');
     });
 
+    const margins = (g: GridStack) => ['top', 'right', 'bottom', 'left'].map(side => g.el.style.getPropertyValue('--gs-item-margin-' + side));
     it('should keep the margin unit when saved and loaded back >', () => {
-      ['1rem', '10rem', '1rem 2rem'].forEach(margin => {
-        const margins = (g: GridStack) => ['top', 'right', 'bottom', 'left'].map(side => g.el.style.getPropertyValue('--gs-item-margin-' + side));
+      const all: [string, GridStackOptions][] = [
+        ['1rem', {margin: '1rem'}],
+        ['10rem', {margin: '10rem'}],
+        ['5px', {margin: 5}],
+        ['1rem 2rem', {marginTop: '1rem', marginRight: '2rem', marginBottom: '1rem', marginLeft: '2rem'}],
+        ['1px 1rem', {marginTop: 1, marginRight: '1rem', marginBottom: 1, marginLeft: '1rem'}],
+      ];
+      all.forEach(([margin, opts]) => {
         grid = GridStack.addGrid(parent, {margin})!;
         const before = margins(grid);
         expect(before[0]).toBe(margin.split(' ')[0]);
         const saved = grid.save(true, true) as GridStackOptions;
+        expect(saved).toEqual({...opts, children: []});
         grid.destroy();
         grid = GridStack.addGrid(parent, saved)!;
         expect(margins(grid)).toEqual(before);
@@ -1905,9 +2001,42 @@ describe('gridstack >', () => {
         {id: 'sub', w: 4, h: 4, subGridOpts: {children: [{id: 'kid', w: 2}]}}
       ]})!;
       const sub = find('sub').subGrid!;
-      expect(sub.el.style.getPropertyValue('--gs-item-margin-top')).toBe('1rem');
+      expect(margins(sub)).toEqual(['1rem', '1rem', '1rem', '1rem']);
       sub.margin(5); // a plain number is still px when changed later
-      expect(sub.el.style.getPropertyValue('--gs-item-margin-top')).toBe('5px');
+      expect(margins(sub)).toEqual(['5px', '5px', '5px', '5px']);
+    });
+
+    it('should keep a plain number side as px when the parent margin has another unit >', () => {
+      grid = GridStack.addGrid(parent, {margin: '1rem', children: [{id: 'sub', w: 4, h: 4, subGridOpts: {marginTop: 5, children: [{}]}}]})!;
+      expect(margins(find('sub').subGrid!)).toEqual(['5px', '1rem', '1rem', '1rem']);
+      const saved = grid.save(true, true) as GridStackOptions;
+      expect(saved.children![0].subGridOpts).toMatchObject({marginTop: 5, marginRight: '1rem', marginBottom: '1rem', marginLeft: '1rem'});
+      grid.destroy();
+      grid = GridStack.addGrid(parent, saved)!;
+      expect(margins(find('sub').subGrid!)).toEqual(['5px', '1rem', '1rem', '1rem']);
+    });
+
+    it('should use the margin and cellHeight set in subGridOpts rather than the parent ones >', () => {
+      grid = GridStack.addGrid(parent, {margin: '1rem', cellHeight: '5rem', children: [
+        {id: 'own', w: 4, h: 4, subGridOpts: {margin: 5, cellHeight: 50, children: [{id: 'a'}]}},
+        {id: 'side', w: 4, h: 4, subGridOpts: {margin: '2px 4px', children: [{id: 'b'}]}},
+        {id: 'inherit', w: 4, h: 4, subGridOpts: {children: [{id: 'c'}]}}
+      ]})!;
+      const css = (id: string, name: string) => find(id).subGrid!.el.style.getPropertyValue(name);
+      expect(css('own', '--gs-item-margin-top')).toBe('5px');
+      expect(css('own', '--gs-item-margin-left')).toBe('5px');
+      expect(css('own', '--gs-cell-height')).toBe('50px');
+      expect(css('side', '--gs-item-margin-top')).toBe('2px');
+      expect(css('side', '--gs-item-margin-left')).toBe('4px');
+      expect(css('inherit', '--gs-cell-height')).toBe('5rem');
+    });
+
+    it('should use the margin of the parent subGridOpts template >', () => {
+      grid = GridStack.addGrid(parent, {margin: 20, subGridOpts: {margin: 5}, children: [
+        {id: 'sub', w: 4, h: 4, subGridOpts: {children: [{id: 'a'}]}}
+      ]})!;
+      expect(grid.getMargin()).toBe(20);
+      expect(find('sub').subGrid!.getMargin()).toBe(5);
     });
 
     it('should turn an item into a sub grid and back >', () => {
@@ -2185,6 +2314,24 @@ describe('gridstack >', () => {
     });
     afterEach(() => {
       document.body.removeChild(document.getElementById('gs-cont'));
+    });
+    it('should not move widgets when removing the row limit (0)', () => {
+      grid.removeAll().mode('float');
+      grid.load([{id: 'a', x: 0, y: 5}, {id: 'b', x: 3, y: 3}]);
+      const pos = () => ['a', 'b'].map(id => { const n = grid.engine.nodes.find(n => n.id === id)!; return [n.x, n.y]; });
+
+      grid.updateOptions({maxRow: 10});
+      grid.updateOptions({maxRow: 0});
+      expect(grid.engine.maxRow).toBe(0);
+      expect(pos()).toEqual([[0, 5], [3, 3]]);
+
+      grid.updateOptions({row: 10});
+      grid.updateOptions({row: 0});
+      expect(grid.engine.maxRow).toBe(0);
+      expect(pos()).toEqual([[0, 5], [3, 3]]);
+
+      grid.updateOptions({maxRow: 4}); // but an actual limit still does
+      expect(grid.engine.getRow()).toBeLessThanOrEqual(4);
     });
     it('update all values supported', () => {
       grid.updateOptions({

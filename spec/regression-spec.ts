@@ -1,5 +1,5 @@
 import { GridItemHTMLElement, GridStack, GridStackWidget } from '../src/gridstack';
-import type { GridStackNode, GridStackMode } from '../src/types';
+import type { GridStackNode, GridStackMode, GridStackOptions } from '../src/types';
 import { Utils } from '../src/utils';
 import { DDElement } from '../src/dd-element';
 import { DDDraggable } from '../src/dd-draggable';
@@ -455,6 +455,23 @@ describe('regression >', () => {
       expect(grid.getCellHeight(true)).toBe(300);
       grid.cellHeight(70);
       expect(grid.getCellHeight(true)).toBe(70); // switched back off
+    });
+
+    it('is saved with the grid options, so a reloaded grid still fills', () => {
+      document.body.insertAdjacentHTML('afterbegin', container());
+      setHeight(600);
+      grid = GridStack.init({column: 3, row: 2, cellHeight: 'fill', margin: 0});
+      const saved = grid.save(true, true) as GridStackOptions;
+      expect(saved.cellHeight).toBe('fill');
+
+      document.getElementById('gs-cont')!.remove();
+      document.body.insertAdjacentHTML('afterbegin', container());
+      setHeight(400);
+      grid = GridStack.init(saved);
+      expect(grid.getCellHeight(true)).toBe(200);
+
+      grid.cellHeight(70);
+      expect((grid.save(true, true) as GridStackOptions).cellHeight).toBe(70);
     });
   });
 
@@ -1744,6 +1761,343 @@ describe('regression >', () => {
       expect(DDManager.dropElement).toBe(shadowDrop);
       moveTo(600, 260); // 40%: out to its parent
       expect(DDManager.dropElement).toBe(mainDrop());
+    });
+  });
+
+  describe('2718 re-loading a saved layout at a small breakpoint >', () => {
+    beforeEach(() => {
+      document.body.insertAdjacentHTML('afterbegin', gridstackEmptyHTML);
+    });
+    afterEach(() => {
+      document.body.removeChild(document.getElementById('gs-cont'));
+    });
+
+    const pos = (id: string) => { const n = grid.engine.nodes.find(n => n.id === id)!; return `${n.x},${n.y} w${n.w}`; };
+
+    it('keeps the widths you resized to (the issue steps: resize, save, load)', () => {
+      grid = GridStack.init({column: 12, cellHeight: 50, children: [
+        {id: 'a', x: 0, y: 0, w: 4, h: 2},
+        {id: 'b', x: 4, y: 0, w: 4, h: 2},
+      ]});
+      grid.column(4);                                   // what a columnOpts breakpoint does
+      expect(pos('b')).toBe('1,0 w1');
+      grid.update(grid.engine.nodes.find(n => n.id === 'b')!.el!, {w: 2});
+      const saved = grid.save(false) as GridStackWidget[]; // hands back the 12 column layout
+      expect(saved.find(w => w.id === 'b')!.w).toBe(6);
+
+      grid.load(saved);
+      // used to apply the 12 column values as is, clamped to fit: b came back w:4 (full width) below a
+      expect(pos('a')).toBe('0,0 w1');
+      expect(pos('b')).toBe('1,0 w2');
+
+      grid.column(12);
+      expect(pos('a')).toBe('0,0 w4');
+      expect(pos('b')).toBe('4,0 w6');
+    });
+
+    it('a first load at a breakpoint and a re-load agree', () => {
+      const children = (): GridStackWidget[] => [
+        {id: 'a', x: 0, y: 0, w: 3, h: 2},
+        {id: 'b', x: 3, y: 0, w: 6, h: 2}, // only reaches 9 of our 12 columns
+      ];
+      // window wide breakpoint so it applies in jsdom (no layout): we start at 4 columns
+      grid = GridStack.init({cellHeight: 50, columnOpts: {breakpointForWindow: true, breakpoints: [{w: 10000, c: 4}]}, children: children()});
+      expect(grid.getColumn()).toBe(4);
+      const first = `${pos('a')} | ${pos('b')}`;
+      expect(first).toBe('0,0 w1 | 1,0 w2'); // scaled from 12, not from the 9 the items reach
+
+      grid.load(grid.save(false) as GridStackWidget[]);
+      expect(`${pos('a')} | ${pos('b')}`).toBe(first);
+    });
+
+    it('a layout first loaded at 1 column comes back when widening out (#2235)', () => {
+      const children = (): GridStackWidget[] => [
+        {id: '0', x: 0, y: 0}, {id: '1', x: 0, y: 1}, {id: '2', x: 1, y: 0},
+        {id: 'sub0', x: 2, y: 0, w: 2, h: 3}, {id: 'sub1', x: 4, y: 0, h: 2}, // only reaches 5 of our 12 columns
+      ];
+      grid = GridStack.init({cellHeight: 50, columnOpts: {breakpointForWindow: true, breakpoints: [{w: 10000, c: 1}]}, children: children()});
+      expect(grid.getColumn()).toBe(1);
+      grid.column(12); // what widening out of the breakpoint does
+      // used to cache the layout as 5 columns wide and scale that up to 12: sub0 came back at x:5 w:5
+      const all = grid.engine.nodes.map(n => `${n.id}@${n.x},${n.y}w${n.w}`).sort().join(' ');
+      expect(all).toBe('0@0,0w1 1@0,1w1 2@1,0w1 sub0@2,0w2 sub1@4,0w1');
+    });
+
+    it('does not touch the caller items', () => {
+      grid = GridStack.init({column: 12, cellHeight: 50, children: [{id: 'a', x: 0, y: 0, w: 6, h: 2}, {id: 'b', x: 6, y: 0, w: 6, h: 2}]});
+      grid.column(4);
+      const saved = grid.save(false) as GridStackWidget[];
+      const copy = JSON.stringify(saved.map(w => [w.x, w.y, w.w]));
+      grid.load(saved);
+      expect(JSON.stringify(saved.map(w => [w.x, w.y, w.w]))).toBe(copy);
+    });
+  });
+
+  describe('3173 update() called on the parent grid for a nested item >', () => {
+    beforeEach(() => {
+      document.body.insertAdjacentHTML('afterbegin', gridstackEmptyHTML);
+    });
+    afterEach(() => {
+      document.body.removeChild(document.getElementById('gs-cont'));
+    });
+
+    // sub-grid events go to the top grid, so a handler there typically calls update() on it, for a nested item
+    const nested = () => {
+      grid = GridStack.init({cellHeight: 50, float: true, children: [
+        {id: 'host', x: 0, y: 0, w: 6, h: 4, subGridOpts: {column: 6, cellHeight: 50, float: true, children: [
+          {id: 's1', x: 0, y: 0, w: 1, h: 2},
+          {id: 's2', x: 2, y: 0, w: 1, h: 2},
+        ]}},
+      ]});
+      const sub = grid.engine.nodes.find(n => n.id === 'host')!.subGrid!;
+      const find = (id: string) => sub.engine.nodes.find(n => n.id === id)!;
+      return {sub, find};
+    };
+
+    it('lets the owning grid do it, so the update is ended (no stale drag baseline)', () => {
+      const {sub, find} = nested();
+      const s2 = find('s2');
+      grid.update(s2.el!, {x: 4, h: 1});
+      expect(`${s2.x},${s2.y} ${s2.w}x${s2.h}`).toBe('4,0 1x1');
+      // the parent's engine began the update but its endUpdate() only looks at its own nodes: the item stayed
+      // _updating with its pre-update _orig, which the next drag (or Esc) then snapped it back to
+      expect(s2._updating).toBeUndefined();
+      expect(s2._orig).toBeUndefined();
+      sub.engine.beginUpdate(s2); // what a drag start does: the baseline is now the updated spot
+      expect(s2._orig).toEqual({x: 4, y: 0, w: 1, h: 1});
+      sub.engine.endUpdate();
+    });
+
+    it('collides with the nested grid items, not the parent ones', () => {
+      const {find} = nested();
+      grid.update(find('s2').el!, {x: 0});
+      expect(`${find('s2').x},${find('s2').y}`).toBe('0,0');
+      expect(find('s1').y).toBe(2); // pushed down out of the way, within the sub-grid
+    });
+  });
+
+  describe('2388 resizing at the bottom of a scrolled grid >', () => {
+    const mouse = (type: string, x: number, y: number, target: EventTarget = document) => {
+      target.dispatchEvent(new MouseEvent(type, {bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y}));
+    };
+    const origRect = Element.prototype.getBoundingClientRect;
+    beforeEach(() => {
+      document.body.insertAdjacentHTML('afterbegin', gridstackEmptyHTML);
+    });
+    afterEach(() => {
+      Element.prototype.getBoundingClientRect = origRect;
+      document.body.removeChild(document.getElementById('gs-cont')!);
+    });
+
+    it('does not shrink the grid (which would clamp the scroll position and collapse the item) until resizestop', () => {
+      grid = GridStack.init({cellHeight: 80, column: 12, children: [{id: 'A', x: 0, y: 0, w: 4, h: 2}, {id: 'Z', x: 0, y: 2, w: 12, h: 8}]});
+      const Z = findEl('Z');
+      // jsdom has no layout: Z is 8 rows tall below 2 rows
+      Element.prototype.getBoundingClientRect = function(this: Element) {
+        const probe = (this as HTMLElement).style?.zIndex === '-999999'; // Utils.getValuesFromTransformedElement() 1000px probe: no scale
+        const r = probe ? {top: 0, height: 1000} : this === Z ? {top: 160, height: 640} : {top: 0, height: 800};
+        const w = probe ? 1000 : 960;
+        return {x: 0, y: r.top, left: 0, top: r.top, right: w, bottom: r.top + r.height, width: w, height: r.height, toJSON: () => ({})} as DOMRect;
+      };
+      const rows = () => Number(grid.el.getAttribute('gs-current-row'));
+      expect(rows()).toBe(10);
+
+      const handle = Z.querySelector('.ui-resizable-se')!;
+      mouse('mousedown', 900, 795, handle);
+      mouse('mousemove', 900, 790);
+      mouse('mousemove', 900, 795 - 170); // ~2 rows up
+      expect(Z.gridstackNode!.h).toBe(6);
+      expect(rows()).toBe(10); // still as tall: shrinking now would make the browser clamp scrollTop under the mouse
+
+      mouse('mouseup', 900, 795 - 170);
+      expect(Z.gridstackNode!.h).toBe(6);
+      expect(rows()).toBe(8); // now we shrink
+    });
+  });
+
+  describe("2945 flickering scrollbar with cellHeight:'auto' >", () => {
+    beforeEach(() => {
+      document.body.insertAdjacentHTML('afterbegin', gridstackEmptyHTML);
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+      document.body.removeChild(document.getElementById('gs-cont'));
+    });
+
+    /** feed cellWidth() a width we control, the way a v-scrollbar appearing/disappearing would */
+    const widthControl = (grid: GridStack) => {
+      const box = {w: 1200};
+      vi.spyOn(grid as unknown as {_widthOrContainer: () => number}, '_widthOrContainer')
+        .mockImplementation(() => box.w);
+      return box;
+    };
+
+    it('settles instead of feeding the loop when width only bounces by a scrollbar', () => {
+      vi.spyOn(Utils, 'scrollbarWidth').mockReturnValue(15);
+      grid = GridStack.init({cellHeight: 'auto', column: 12, margin: 0,
+        children: [{x: 0, y: 0, w: 1, h: 1}]});
+      const box = widthControl(grid);
+
+      const heights: number[] = [];
+      // 1200 <-> 1185 is exactly one scrollbar of difference
+      for (let i = 0; i < 8; i++) {
+        box.w = i % 2 === 0 ? 1200 : 1185;
+        grid.cellHeight();
+        heights.push(grid.opts.cellHeight as number);
+      }
+      // after the first bounce it stops alternating
+      expect(new Set(heights.slice(2)).size).toBe(1);
+    });
+
+    it('still follows a genuine resize (bigger than a scrollbar)', () => {
+      vi.spyOn(Utils, 'scrollbarWidth').mockReturnValue(15);
+      grid = GridStack.init({cellHeight: 'auto', column: 12, margin: 0,
+        children: [{x: 0, y: 0, w: 1, h: 1}]});
+      const box = widthControl(grid);
+
+      const heights: number[] = [];
+      for (const w of [1200, 600, 1200, 600]) {
+        box.w = w;
+        grid.cellHeight();
+        heights.push(grid.opts.cellHeight as number);
+      }
+      expect(heights).toEqual([100, 50, 100, 50]); // must NOT be frozen
+    });
+
+    it('a slow genuine widen (steps smaller than a scrollbar) still ends square', () => {
+      vi.spyOn(Utils, 'scrollbarWidth').mockReturnValue(15);
+      grid = GridStack.init({cellHeight: 'auto', column: 12, margin: 0,
+        children: [{x: 0, y: 0, w: 1, h: 1}]});
+      const box = widthControl(grid);
+      for (let w = 1104; w <= 1200; w += 8) { box.w = w; grid.cellHeight(); } // window drag, 8px per throttle tick
+      expect(grid.opts.cellHeight).toBe(100);
+    });
+  });
+
+  describe('2575 transform scale (see e2e/transform-scale-drop.spec.ts for the drag itself) >', () => {
+    afterEach(() => {
+      document.getElementById('gs-cont')?.remove();
+    });
+
+    it('a probe that can measure nothing yields identity, never Infinity', () => {
+      const attached = document.createElement('div');
+      document.body.appendChild(attached);
+      const detached = document.createElement('div'); // like a hidden (collapsed) sub-grid we may now measure
+
+      for (const el of [attached, detached]) {
+        const t = Utils.getValuesFromTransformedElement(el);
+        // 1/0 used to give Infinity here, which multiplied into every drag coordinate:
+        // 'Infinity px' left/top and Infinity cell positions
+        expect(Number.isFinite(t.xScale)).toBe(true);
+        expect(Number.isFinite(t.yScale)).toBe(true);
+        expect(t.xScale).toBe(1);
+        expect(t.yScale).toBe(1);
+      }
+      attached.remove();
+    });
+  });
+
+  describe("2235 nested column:'auto' layout lost loading at 1 column >", () => {
+    beforeEach(() => {
+      document.body.insertAdjacentHTML('afterbegin',
+        '<div style="width: 1200px; height: 600px" id="gs-cont"><div class="grid-stack"></div></div>');
+    });
+    afterEach(() => {
+      document.body.removeChild(document.getElementById('gs-cont'));
+    });
+
+    const items = (): GridStackWidget[] => [
+      {id: 'a', x: 0, y: 0, w: 4, h: 4},
+      {id: 'sub', x: 4, y: 0, w: 8, h: 4, subGridOpts: {column: 'auto', children: [
+        {id: 's1', x: 0, y: 0, w: 2, h: 2},
+        {id: 's2', x: 2, y: 0, w: 2, h: 2},
+      ]}},
+    ];
+    const sub = () => grid.engine.nodes.find(n => n.id === 'sub')!.subGrid!;
+    const inner = () => sub().engine.nodes.map(n => `${n.id}@${n.x},${n.y}w${n.w}`).join(' ');
+
+    it('the sub-grid follows the parent back out of 1 column', () => {
+      grid = GridStack.init({column: 12, cellHeight: 50});
+      grid.column(1);                 // the breakpoint already applied before we load (page refresh)
+      grid.load(items());
+
+      expect(sub().getColumn()).toBe(1);
+      expect(inner()).toBe('s1@0,0w1 s2@0,2w1'); // squashed, as expected down here
+
+      grid.column(12);                // resize back out of mobile
+
+      // the only thing that synced an 'auto' sub-grid was onResize(), which early-outs when our
+      // PIXEL width hasn't changed - so the sub-grid used to stay at 1 column forever
+      expect(sub().getColumn()).toBe(8);
+      expect(inner()).toBe('s1@0,0w2 s2@2,0w2');
+    });
+
+    it('matches loading at 12 and round-tripping through 1', () => {
+      grid = GridStack.init({column: 12, cellHeight: 50});
+      grid.load(items());
+      const loaded = inner();
+      expect(sub().getColumn()).toBe(8);
+
+      grid.column(1);
+      expect(sub().getColumn()).toBe(1);
+      grid.column(12);
+
+      expect(sub().getColumn()).toBe(8);
+      expect(inner()).toBe(loaded);
+    });
+
+    it('leaves an explicit sub-grid column alone', () => {
+      grid = GridStack.init({column: 12, cellHeight: 50});
+      grid.column(1);
+      grid.load([
+        {id: 'sub', x: 0, y: 0, w: 8, h: 4, subGridOpts: {column: 4, children: [
+          {id: 's1', x: 0, y: 0, w: 2, h: 2},
+        ]}},
+      ]);
+      expect(sub().getColumn()).toBe(4);
+      grid.column(12);
+      expect(sub().getColumn()).toBe(4); // not auto - must not be touched
+    });
+  });
+
+  describe('3198 drop a tall item into a shorter grid >', () => {
+    beforeEach(() => {
+      document.body.insertAdjacentHTML('afterbegin', gridstackEmptyHTML);
+    });
+    afterEach(() => {
+      document.body.removeChild(document.getElementById('gs-cont'));
+    });
+
+    /** the external item being dragged in, not part of any grid */
+    const makeDragged = (h: number, minH?: number): GridItemHTMLElement => {
+      const el = document.createElement('div');
+      el.className = 'grid-stack-item';
+      el.setAttribute('gs-w', '1');
+      el.setAttribute('gs-h', String(h));
+      if (minH) el.setAttribute('gs-min-h', String(minH));
+      return el as GridItemHTMLElement;
+    };
+    const accepts = (el: GridItemHTMLElement): boolean =>
+      !!(grid.el as GridHTMLElement).ddElement?.ddDroppable?.accept(el);
+
+    it('accepts an item taller than maxRow (it gets clamped on insert)', () => {
+      grid = GridStack.init({maxRow: 2, cellHeight: 50, acceptWidgets: true});
+      expect(accepts(makeDragged(1))).toBe(true);  // shorter: always worked
+      expect(accepts(makeDragged(2))).toBe(true);  // exact fit: always worked
+      expect(accepts(makeDragged(4))).toBe(true);  // #3198: used to be refused outright
+    });
+
+    it('still refuses when there is genuinely no room', () => {
+      grid = GridStack.init({maxRow: 2, cellHeight: 50, column: 1, acceptWidgets: true, children: [
+        {id: 'full', x: 0, y: 0, w: 1, h: 2},
+      ]});
+      expect(accepts(makeDragged(1))).toBe(false); // grid is completely full
+    });
+
+    it('still refuses when minH alone cannot fit', () => {
+      grid = GridStack.init({maxRow: 2, cellHeight: 50, acceptWidgets: true});
+      // can't clamp below minH, so this one really doesn't fit
+      expect(accepts(makeDragged(4, 3))).toBe(false);
     });
   });
 });

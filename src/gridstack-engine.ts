@@ -1,5 +1,5 @@
 /**
- * gridstack-engine.ts 14.1.1
+ * gridstack-engine.ts 14.1.2
  * Copyright (c) 2021-2026 Alain Dumesny - see GridStack root license
  */
 
@@ -47,6 +47,8 @@ export class GridStackEngine {
   protected _prevMode?: GridStackMode;
   /** @internal cached layouts of difference column count so we can restore back (eg 12 -> 1 -> 12) */
   protected _layouts?: (GridStackNode[] | undefined)[]; // maps column # to array of values nodes
+  /** @internal largest column count that has a cached layout (0 if none) */
+  public get _maxCachedColumn(): number { return Math.max((this._layouts?.length || 1) - 1, 0); }
   /** @internal set during loading (which is sorted) so item gets added AFTER collision nodes */
   public _loading?: boolean
   /** @internal true while we are resizing widgets during column resize to skip certain parts */
@@ -102,7 +104,7 @@ export class GridStackEngine {
   }
 
   /** @internal the mode we will actually end up in: batchUpdate() temporarily forces 'float' so things can go anywhere */
-  protected get _realMode(): GridStackMode {
+  public get _realMode(): GridStackMode {
     return this.batchMode ? (this._prevMode || 'top') : this.mode;
   }
 
@@ -431,6 +433,7 @@ export class GridStackEngine {
    * engine.mode = 'list';  // continuous sequential reflow
    */
   public set mode(val: GridStackMode) {
+    if (this.batchMode) { this._prevMode = val; return; } // temporarily 'float', so change what we go back to (and pack) when done
     if (this._mode === val) return;
     this._mode = val || 'top';
     if (this._mode !== 'float') {

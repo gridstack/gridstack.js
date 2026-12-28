@@ -1,5 +1,5 @@
 /*!
- * GridStack 14.1.1
+ * GridStack 14.1.2
  * https://gridstackjs.com/
  *
  * Copyright (c) 2021-2026 Alain Dumesny
@@ -259,6 +259,11 @@ export class GridStack {
   protected _isAutoCellHeight: boolean;
   /** @internal `cellHeight: 'fill'` - rows divide the container height the way columns divide its width */
   protected _isFillCellHeight?: boolean;
+  /** @internal last 2 cell widths used for 'auto' cellHeight, and the pair we bounce between when a scrollbar toggles #2945 */
+  protected _autoCellW?: [number, number?];
+  protected _autoCellLock?: [number, number];
+  /** @internal unit of each margin side, which can differ (ex: '5px 1rem') */
+  protected _marginUnits!: Record<string, string>;
   /** @internal set when trackResize is on, cleared when off */
   protected _sizeThrottle?: () => void;
   /** @internal limit auto cell resizing method */
@@ -266,6 +271,8 @@ export class GridStack {
   protected prevHeight?: number;
   /** @internal extra row added when dragging at the bottom of the grid */
   protected _extraDragRow = 0;
+  /** @internal rows kept during a resize (only grows) #2388 */
+  protected _resizeRow?: number;
   /** @internal true if nested grid should get column count from our width */
   protected _autoColumn?: boolean;
   /** @internal meant to store the scale of the active grid */
@@ -304,20 +311,7 @@ export class GridStack {
       (opts as InternalGridStackOptions)._alwaysShowResizeHandle = opts.alwaysShowResizeHandle;
     }
 
-    // cleanup responsive opts (must have columnWidth | breakpoints) then sort breakpoints by size (so we can match during resize)
-    const resp = opts.columnOpts;
-    if (resp) {
-      const bk = resp.breakpoints;
-      if (!resp.columnWidth && !bk?.length) {
-        delete opts.columnOpts;
-      } else {
-        if (bk && bk.length > 1) {
-          bk.sort((a, b) => (b.w || 0) - (a.w || 0));
-          delete resp.columnWidth; // breakpoints wins if both set
-        }
-        resp.columnMax ??= 12; // set resonable limit ?
-      }
-    }
+    this._initColumnOpts();
 
     // elements DOM attributes override any passed options (like CSS style) - merge the two together
     const defaults: GridStackOptions = {
@@ -340,12 +334,6 @@ export class GridStack {
     }
 
     opts = Utils.defaults(opts, defaults);
-    // append unit if any are set (from save() or inherited from our parent grid)
-    if (opts.marginUnit !== gridDefaults.marginUnit) {
-      (['margin', 'marginTop', 'marginRight', 'marginBottom', 'marginLeft'] as const).forEach(k => {
-        if (typeof opts[k] === 'number') opts[k] = opts[k] + opts.marginUnit!;
-      });
-    }
     this._initMargin(); // part of settings defaults...
 
     // Now check if we're loading into !12 column mode FIRST so we don't do un-necessary work (like cellHeight = width / 12 then go 1 column)
@@ -436,6 +424,22 @@ export class GridStack {
     this._setupRemoveDrop();
     this._setupAcceptWidget();
     this._updateResizeEvent();
+  }
+
+  /** cleanup responsive opts (must have columnWidth | breakpoints) then sort breakpoints by size (so we can match during resize) */
+  private _initColumnOpts(): void {
+    const resp = this.opts.columnOpts;
+    if (!resp) return;
+    const bk = resp.breakpoints;
+    if (!resp.columnWidth && !bk?.length) {
+      delete this.opts.columnOpts;
+    } else {
+      if (bk && bk.length > 1) {
+        bk.sort((a, b) => (b.w || 0) - (a.w || 0));
+        delete resp.columnWidth; // breakpoints wins if both set
+      }
+      resp.columnMax ??= 12; // set resonable limit ?
+    }
   }
 
   private _updateColumnVar(opts: GridStackOptions = this.opts): void {
@@ -548,11 +552,18 @@ export class GridStack {
       grid = grid.parentGridNode?.grid;
     }
     //... and set the create options
+    const subOpts: GridStackOptions = { ...(subGridTemplate || {}), ...(ops || node!.subGridOpts || {}) };
+    // by default sub-grid inherit from us | parent, other than id, children, etc...
+    const parentOpts = { ...this.opts, ...this._getMargins() };
+    delete parentOpts.marginUnit; // already part of the sides above
+    // our sides & units were computed from our own margin/cellHeight, so they don't apply to the ones the sub-grid sets
+    if (subOpts.margin !== undefined) {
+      delete parentOpts.marginTop; delete parentOpts.marginRight; delete parentOpts.marginBottom; delete parentOpts.marginLeft;
+    }
+    if (subOpts.cellHeight !== undefined) delete parentOpts.cellHeightUnit;
     ops = Utils.cloneDeep({
-      // by default sub-grid inherit from us | parent, other than id, children, etc...
-      ...this.opts, id: undefined, children: undefined, column: 'auto', columnOpts: undefined, layout: 'list', subGridOpts: undefined,
-      ...(subGridTemplate || {}),
-      ...(ops || node!.subGridOpts || {})
+      ...parentOpts, id: undefined, children: undefined, column: 'auto', columnOpts: undefined, layout: 'list', subGridOpts: undefined,
+      ...subOpts
     });
     node!.subGridOpts = ops;
 
@@ -695,7 +706,8 @@ export class GridStack {
 
     // check if save entire grid options (needed for recursive) + children...
     if (saveGridOpt) {
-      const o: InternalGridStackOptions = Utils.cloneDeep(this.opts);
+      const o: InternalGridStackOptions = { ...Utils.cloneDeep(this.opts), ...this._getMargins() };
+      delete o.marginUnit; // already part of the sides above
       // delete default values that will be recreated on launch
       if (o.marginBottom === o.marginTop && o.marginRight === o.marginLeft && o.marginTop === o.marginRight) {
         o.margin = o.marginTop;
@@ -704,6 +716,8 @@ export class GridStack {
       if (o.rtl === (this.el.style.direction === 'rtl')) { o.rtl = 'auto' }
       if (this._isAutoCellHeight) {
         o.cellHeight = 'auto'
+      } else if (this._isFillCellHeight) {
+        o.cellHeight = 'fill';
       }
       if (this._autoColumn) {
         o.column = 'auto';
@@ -776,14 +790,22 @@ export class GridStack {
     if (maxColumn > this.engine.defaultColumn) this.engine.defaultColumn = maxColumn;
     const column = this.getColumn();
     if (maxColumn > column) {
-      // if we're loading (from empty) into a smaller column, check for special responsive layout
-      if (this.engine.nodes.length === 0 && this.responseLayout) {
-        this.engine.nodes = items;
-        this.engine.columnChanged(maxColumn, column, this.responseLayout);
-        items = this.engine.nodes;
-        this.engine.nodes = [];
+      // if we're below our full layout (ex: at a breakpoint) lay them out the way going down to our column would, rather than
+      // clamping each one to fit, which brought a re-loaded layout back full width #2718. Scale from the column count save()
+      // hands back (our largest layout) not from how far the items happen to reach, so loading and re-loading agree.
+      // (on a scratch engine with copies, to leave ours and the caller's items alone)
+      const resp = this.opts.columnOpts;
+      const fullColumn = Math.max(this.engine._maxCachedColumn, resp?.columnMax || 0);
+      if (fullColumn > column || (this.engine.nodes.length === 0 && this.responseLayout)) {
+        const fromColumn = Math.max(maxColumn, fullColumn);
+        const layout = this.responseLayout || resp?.breakpoints?.find(b => b.c === column)?.layout || resp?.layout;
         delete this.responseLayout;
-      } else this.engine.cacheLayout(items, maxColumn, true);
+        this.engine.cacheLayout(items, fromColumn, true);
+        const Engine = this.engine.constructor as typeof GridStackEngine; // same (maybe custom) engine class as ours
+        const scratch = new Engine({column: fromColumn, mode: this.engine.mode, nodes: items.map(w => ({...w}))});
+        scratch.columnChanged(fromColumn, column, layout);
+        items = Utils.sort(scratch.nodes);
+      } else this.engine.cacheLayout(items, maxColumn, true); // at our full size: keep the wider layout to scale back up to #1471
     }
 
     // if given a different callback, temporally set it as global option so creating will use it
@@ -973,9 +995,27 @@ export class GridStack {
 
     // make item content be square
     if (val === undefined) {
+      // #2945 a scrollbar toggling changes our width, hence cell height, hence the scrollbar... loop: on an A>B>A bounce lock to the narrower
+      const raw = this.cellWidth();
+      let w = raw;
+      const lock = this._autoCellLock;
+      if (lock && (raw === lock[0] || raw === lock[1])) {
+        w = Math.min(lock[0], lock[1]);
+      } else {
+        delete this._autoCellLock;
+        const [last, prev] = this._autoCellW || [];
+        if (raw !== last) {
+          if (raw === prev && Math.abs(raw - last!) * this.getColumn() <= Utils.scrollbarWidth() + 1) {
+            this._autoCellLock = [last!, raw];
+            w = Math.min(last!, raw);
+          }
+          this._autoCellW = [raw, last];
+        }
+      }
+
       const marginDiff = - (this.opts.marginRight as number) - (this.opts.marginLeft as number)
         + (this.opts.marginTop as number) + (this.opts.marginBottom as number);
-      val = this.cellWidth() + marginDiff;
+      val = w + marginDiff;
     }
 
     const data = Utils.parseHeight(val);
@@ -1118,6 +1158,14 @@ export class GridStack {
     this.engine.columnChanged(oldColumn, column, layout);
     if (this._isAutoCellHeight || this._isFillCellHeight) this.cellHeight();
 
+    // re-sync nested column:'auto' sub-grids (onResize() skips it when our pixel width is unchanged) #2235
+    this.engine.nodes.forEach(n => {
+      const sub = n.subGrid;
+      if (sub?._autoColumn && n.w && sub.getColumn() !== n.w) {
+        sub.column(n.w, sub.opts.layout || 'list');
+      }
+    });
+
     this.resizeToContentCheck(true); // wait for width resizing
 
     // and trigger our event last...
@@ -1226,7 +1274,7 @@ export class GridStack {
    * console.log('Current mode:', mode);
    */
   public getMode(): GridStackMode {
-    return this.engine.mode;
+    return this.engine._realMode; // not the temporary one while in batchUpdate()
   }
 
   /**
@@ -1255,7 +1303,10 @@ export class GridStack {
     const columnWidth = (box.width / this.getColumn());
     const rowHeight = (box.height / parseInt(this.el.getAttribute('gs-current-row') || '0'));
 
-    return { x: Math.floor(relativeLeft / columnWidth), y: Math.floor(relativeTop / rowHeight) };
+    let x = Math.floor(relativeLeft / columnWidth);
+    if (this.opts.rtl) x = this.getColumn() - 1 - x; // columns start at the grid's right edge
+
+    return { x, y: Math.floor(relativeTop / rowHeight) };
   }
 
   /**
@@ -1495,6 +1546,7 @@ export class GridStack {
       }
       delete n.el!.gridstackNode;
       if (!this.opts.staticGrid) this._removeDD(n.el!);
+      if (removeDOM) n.el!.remove(); // in batch mode engine.removeAll doesn't call back to remove DOM
     });
     this.engine.removeAll(removeDOM, triggerEvent);
     if (triggerEvent) this._triggerRemoveEvent();
@@ -1558,7 +1610,8 @@ export class GridStack {
     // responsive column take over actual count (keep what we have now)
     if (o.columnOpts) {
       const hadColumnOpts = !!this.opts.columnOpts;
-      this.opts.columnOpts = o.columnOpts;
+      this.opts.columnOpts = Utils.cloneDeep(o.columnOpts);
+      this._initColumnOpts();
       if (hadColumnOpts !== !!this.opts.columnOpts) this._updateResizeEvent();
       this.checkDynamicColumn();
     } else if (o.columnOpts === null && this.opts.columnOpts) { // delete update cmd
@@ -1573,12 +1626,12 @@ export class GridStack {
     if (o.row !== undefined) {
       opts.minRow = opts.maxRow = this.engine.maxRow = opts.row = o.row;
       this._updateContainerHeight();
-      if (this.engine.getRow() > o.row) this.compact(); // relayout widgets that exceed new row limit
+      if (o.row && this.engine.getRow() > o.row) this.compact(); // relayout widgets that exceed new row limit
     } else {
       if (o.minRow !== undefined) { opts.minRow = o.minRow; this._updateContainerHeight(); }
       if (o.maxRow !== undefined) {
         opts.maxRow = this.engine.maxRow = o.maxRow;
-        if (this.engine.getRow() > o.maxRow) this.compact(); // relayout widgets that exceed new row limit
+        if (o.maxRow && this.engine.getRow() > o.maxRow) this.compact(); // relayout widgets that exceed new row limit
       }
     }
     if (o.lazyLoad !== undefined) opts.lazyLoad = o.lazyLoad;
@@ -1619,6 +1672,8 @@ export class GridStack {
     GridStack.getElements(els).forEach(el => {
       const n = el?.gridstackNode;
       if (!n) return;
+      // item of a nested grid (sub-grid events bubble to the top grid): let the owning grid do it (#3173)
+      if (n.grid && n.grid !== this) { n.grid.update(el, opt); return; }
       const w = {...Utils.copyPos({}, n), ...Utils.cloneDeep(opt)}; // make a copy we can modify in case they re-use it or multiple items
       this.engine.nodeBoundFix(w);
       delete w.autoPosition;
@@ -1813,10 +1868,8 @@ export class GridStack {
         rot.x = n!.x! + pivotX - (n!.h! - (pivotY+1));
         rot.y = (n!.y! + pivotY) - pivotX;
       }
-      const rotRec = rot as Record<string, unknown>;
-      Object.keys(rotRec).forEach(k => { if (rotRec[k] === undefined) delete rotRec[k]; });
       const _orig = n!._orig;
-      this.update(el, rot);
+      this.update(el, rot); // Note: undefined min/max must be passed as well, to clear the ones that went to the other side
       n!._orig = _orig; // restore as move() will delete it
     });
     return this;
@@ -1969,6 +2022,8 @@ export class GridStack {
     if (!this.engine || this.engine.batchMode) return this;
     const parent = this.parentGridNode;
     let row = this.getRow() + this._extraDragRow; // this checks for minRow already
+    // #2388 don't shrink while resizing (browser would clamp scrollTop under the mouse), do it on resizestop
+    if (this._resizeRow !== undefined) row = this._resizeRow = Math.max(row, this._resizeRow);
     const cellHeight = this.opts.cellHeight as number;
     const unit = this.opts.cellHeightUnit;
     if (!cellHeight) return this;
@@ -2293,32 +2348,42 @@ export class GridStack {
     // see if top/bottom/left/right need to be set as well
     const keys = ['marginTop', 'marginRight', 'marginBottom', 'marginLeft'];
     const optsRec = this.opts as Record<string, unknown>;
+    const units: Record<string, string> = this._marginUnits = {};
     keys.forEach(k => {
       if (optsRec[k] === undefined) {
         optsRec[k] = margin;
+        units[k] = data.unit;
       } else {
-        data = Utils.parseHeight(optsRec[k] as numberOrString);
-        optsRec[k] = data.h;
+        const side = Utils.parseHeight(optsRec[k] as numberOrString);
+        optsRec[k] = side.h;
+        units[k] = side.unit;
         delete this.opts.margin;
       }
     });
-    this.opts.marginUnit = data.unit; // in case side were spelled out, use those units instead...
-    if (this.opts.marginTop === this.opts.marginBottom && this.opts.marginLeft === this.opts.marginRight && this.opts.marginTop === this.opts.marginRight) {
+    this.opts.marginUnit = units.marginTop; // in case side were spelled out, use those units instead...
+    if (keys.every(k => optsRec[k] === optsRec.marginTop && units[k] === units.marginTop)) {
       this.opts.margin = this.opts.marginTop; // makes it easier to check for no-ops in setMargin()
     }
 
     // finally Update the CSS margin variables (inside the cell height) */
     const style = this.el.style;
-    style.setProperty('--gs-item-margin-top', `${this.opts.marginTop}${this.opts.marginUnit}`);
-    style.setProperty('--gs-item-margin-bottom', `${this.opts.marginBottom}${this.opts.marginUnit}`);
-    style.setProperty('--gs-item-margin-right', `${this.opts.marginRight}${this.opts.marginUnit}`);
-    style.setProperty('--gs-item-margin-left', `${this.opts.marginLeft}${this.opts.marginUnit}`);
+    style.setProperty('--gs-item-margin-top', `${this.opts.marginTop}${units.marginTop}`);
+    style.setProperty('--gs-item-margin-bottom', `${this.opts.marginBottom}${units.marginBottom}`);
+    style.setProperty('--gs-item-margin-right', `${this.opts.marginRight}${units.marginRight}`);
+    style.setProperty('--gs-item-margin-left', `${this.opts.marginLeft}${units.marginLeft}`);
 
     return this;
   }
 
+  /** @internal the 4 margin sides as options for another grid: plain number for px, else string with the unit (ex: '1rem') */
+  protected _getMargins(): GridStackOptions {
+    const side = (k: 'marginTop' | 'marginRight' | 'marginBottom' | 'marginLeft') =>
+      this._marginUnits[k] === 'px' ? this.opts[k] : `${this.opts[k]}${this._marginUnits[k]}`;
+    return { marginTop: side('marginTop'), marginRight: side('marginRight'), marginBottom: side('marginBottom'), marginLeft: side('marginLeft') };
+  }
+
   /** @internal current version compiled in code */
-  static GDRev = '14.1.1';
+  static GDRev = '14.1.2';
 
   /* ===========================================================================================
    * drag&drop methods that used to be stubbed out and implemented in dd-gridstack.ts
@@ -2632,10 +2697,11 @@ export class GridStack {
       // Match internal dragging: RTL layout coordinates start at the grid's right edge.
       const left = this.opts.rtl ? rect.right - helperRect.right : helperRect.left - rect.left;
       const top = helperRect.top - rect.top;
+      // screen px -> our (scaled) grid px
       const ui: DDUIData = {
         position: {
-          top: top * this.dragTransform.xScale,
-          left: left * this.dragTransform.yScale
+          top: top * this.dragTransform.yScale,
+          left: left * this.dragTransform.xScale
         }
       };
 
@@ -2652,8 +2718,8 @@ export class GridStack {
       if (node._temporaryRemoved) {
         // A drag preview outside the right edge is not a wider responsive layout.
         // Clamp before nodeBoundFix() can cache it and later override save().
-        node.x = Math.max(0, Math.min(this.getColumn() - node.w!, Math.round(left / cellWidth)));
-        node.y = Math.max(0, Math.round(top / cellHeight));
+        node.x = Math.max(0, Math.min(this.getColumn() - node.w!, Math.round(ui.position!.left / cellWidth)));
+        node.y = Math.max(0, Math.round(ui.position!.top / cellHeight));
         delete node.autoPosition;
         this.engine.nodeBoundFix(node);
         // coming in over a sub-grid that would take us (likely the one we just came out of) don't push it out of the way,
@@ -2663,8 +2729,8 @@ export class GridStack {
         if (sub) {
           // side by where we're measured from: the grabbed handle's center if any, else ours
           const drag = DDManager.dragElement, s = drag?._handleBox ? drag._dropShape(event) : undefined;
-          const cx = s ? (s.left + s.width / 2 - rect.left) / cellWidth : left / cellWidth + node.w! / 2;
-          const cy = s ? (s.top + s.height / 2 - rect.top) / cellHeight : top / cellHeight + node.h! / 2;
+          const cx = s ? (s.left + s.width / 2 - rect.left) * this.dragTransform.xScale / cellWidth : ui.position!.left / cellWidth + node.w! / 2;
+          const cy = s ? (s.top + s.height / 2 - rect.top) * this.dragTransform.yScale / cellHeight : ui.position!.top / cellHeight + node.h! / 2;
           const dx = (cx - (sub.x! + sub.w! / 2)) / sub.w!;
           const dy = (cy - (sub.y! + sub.h! / 2)) / sub.h!;
           if (Math.abs(dy) >= Math.abs(dx)) {
@@ -2715,6 +2781,9 @@ export class GridStack {
         // finally check to make sure we actually have space left #1571 #2633
         if (canAccept && node && this.opts.maxRow) {
           const n = { w: node.w, h: node.h, minW: node.minW, minH: node.minH }; // only width/height matters and autoPosition
+          // test the h we'd end up with: nodeBoundFix() clamps it to maxRow on insert #3198
+          const maxRow = this.opts.maxRow;
+          if (n.h! > maxRow && (!n.minH || n.minH <= maxRow)) n.h = maxRow;
           canAccept = this.engine.willItFit(n);
         }
         return canAccept;
@@ -2799,6 +2868,8 @@ export class GridStack {
         // clear any marked for complete removal (Note: don't check _isAboutToRemove as that is cleared above - just do it)
         GridStack._itemRemoving(node.el!, false);
 
+        // measure our own scale before the first onDrag() #2575
+        this.dragTransform = Utils.getValuesFromTransformedElement(this.el);
         dd.on(el, 'drag', onDrag as DDCallback);
         // make sure this is called at least once when going fast #1578
         onDrag(event as MouseEvent, el, helper!);
@@ -3005,6 +3076,7 @@ export class GridStack {
         delete node._resizing;
         delete node._event;
         delete node._lastTried;
+        delete this._resizeRow;
         const widthChanged = !!node._orig && node.w !== node._orig.w;
 
         // if the item has moved to another grid, we're done here
@@ -3076,26 +3148,8 @@ export class GridStack {
     this.placeholder.gridstackNode = node;
     // console.log('_onStartMoving placeholder') // TEST
 
-    // if the element is inside a grid, it has already been scaled
-    // we can use that as a scale reference
-    if (node.grid?.el) {
-      this.dragTransform = Utils.getValuesFromTransformedElement(el);
-    }
-    // if the element is being dragged from outside (not from any grid)
-    // we use the grid as the transformation reference, since the helper is not subject to transformation
-    else if (this.placeholder && this.placeholder.closest('.grid-stack')) {
-      const gridEl = this.placeholder.closest('.grid-stack') as HTMLElement;
-      this.dragTransform = Utils.getValuesFromTransformedElement(gridEl);
-    }
-    // Fallback
-    else {
-      this.dragTransform = {
-        xScale: 1,
-        xOffset: 0,
-        yScale: 1,
-        yOffset: 0,
-      }
-    }
+    // positions are in OUR grid's (scaled) space, not the dragged item's #2575
+    this.dragTransform = Utils.getValuesFromTransformedElement(this.el);
 
     node.el = this.placeholder;
     node._lastUiPosition = ui.position!;
@@ -3113,6 +3167,7 @@ export class GridStack {
     // set the min/max resize info taking into account the column count and position (so we don't resize outside the grid)
     this.engine.cacheRects(cellWidth, cellHeight, this.opts.marginTop as number, this.opts.marginRight as number, this.opts.marginBottom as number, this.opts.marginLeft as number);
     if (event.type === 'resizestart') {
+      this._resizeRow = this.getRow();
       const colLeft = this.getColumn() - node.x!;
       const rowLeft = (this.opts.maxRow || Number.MAX_SAFE_INTEGER) - node.y!;
       dd.resizable(el, 'option', 'minWidth', cellWidth * Math.min(node.minW || 1, colLeft))
