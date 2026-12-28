@@ -3,7 +3,6 @@ module.exports = function(grunt) {
   grunt.loadNpmTasks('grunt-contrib-cssmin');
   grunt.loadNpmTasks('grunt-contrib-copy');
   // grunt.loadNpmTasks('grunt-contrib-uglify');
-  grunt.loadNpmTasks('grunt-eslint');
   grunt.loadNpmTasks('grunt-contrib-watch');
   grunt.loadNpmTasks('grunt-protractor-runner');
   grunt.loadNpmTasks('grunt-contrib-connect');
@@ -61,10 +60,6 @@ module.exports = function(grunt) {
     //     }
     //   }
     // },
-    eslint: {
-      target: ['*.js', 'src/*.js']
-    },
-
     watch: {
       scripts: {
         files: ['src/*.js'],
@@ -107,7 +102,6 @@ module.exports = function(grunt) {
     }
   });
 
-  grunt.registerTask('lint', ['eslint']);
-  grunt.registerTask('default', ['sass', 'cssmin', /*'eslint',*/ 'copy', /*'uglify'*/]);
+  grunt.registerTask('default', ['sass', 'cssmin', 'copy', /*'uglify'*/]);
   grunt.registerTask('e2e-test', ['connect', 'protractor_webdriver', 'protractor']);
 };

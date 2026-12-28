@@ -60,4 +60,4 @@ jobs:
         cd react && npm install --legacy-peer-deps
 
     - name: Lint + test
-      run: cd react && npm run lint && npx vitest run
+      run: cd react && npm run lint && npm test -- --run

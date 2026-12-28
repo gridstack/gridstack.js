@@ -11,7 +11,6 @@ import {
   type PropType,
 } from 'vue'
 import { Utils } from 'gridstack'
-import type { GridStackNode } from 'gridstack'
 import { GS_CONTEXT_KEY, GS_ITEM_CONTEXT_KEY } from './gridstack-context'
 import type { GridStackWidget } from './types'
 

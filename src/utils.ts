@@ -299,7 +299,6 @@ export class Utils {
    * Utils.toBool('no');    // false
    * Utils.toBool('1');     // true
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   static toBool(v: unknown): boolean {
     if (typeof v === 'boolean') {
       return v;
@@ -401,7 +400,6 @@ export class Utils {
    * Utils.same({x: 1}, {x: 1, y: 2}); // false
    */
   static same(a: unknown, b: unknown): boolean {
-    // eslint-disable-next-line eqeqeq
     if (typeof a !== 'object')  return a == b; // intentional: coerces string/number pairs (e.g. gs-* attribute values)
     if (typeof a !== typeof b) return false;
     const ao = a as Record<string, unknown>;

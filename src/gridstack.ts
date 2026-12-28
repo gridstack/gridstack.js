@@ -2865,7 +2865,7 @@ export class GridStack {
       /**
        * Leaving our grid area...
        */
-      .on(this.el, 'dropout', (event, el: GridItemHTMLElement, helper?: GridItemHTMLElement) => {
+      .on(this.el, 'dropout', (_event, el: GridItemHTMLElement, helper?: GridItemHTMLElement) => {
         // console.log(`out ${this.el.gridstack.opts.id} ${count++}`); // TEST
         const node = helper?.gridstackNode || el.gridstackNode;
         if (!node) return false;
@@ -2985,8 +2985,8 @@ export class GridStack {
     // and Native DD only has 1 event CB (having a list and technically a per grid removableOptions complicates things greatly)
     if (!this.opts.staticGrid && !dd.isDroppable(trashEl)) {
       dd.droppable(trashEl, this.opts.removableOptions as unknown as DDDropOpt)
-        .on(trashEl, 'dropover', (event, el) => GridStack._itemRemoving(el, true))
-        .on(trashEl, 'dropout', (event, el) => GridStack._itemRemoving(el, false));
+        .on(trashEl, 'dropover', (_event, el) => GridStack._itemRemoving(el, true))
+        .on(trashEl, 'dropout', (_event, el) => GridStack._itemRemoving(el, false));
     }
     return this;
   }

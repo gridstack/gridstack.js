@@ -108,7 +108,8 @@ describe('GridStack Vue wrapper', () => {
     const grid = gridEl.gridstack!
 
     // drag-in nodes don't have ids, only the spec they carry.
-    grid.addWidget({ x: 0, y: 0, w: 2, h: 2, component: 'T', props: { label: 'hello' } })
+    const spec: GridStackWidget = { x: 0, y: 0, w: 2, h: 2, component: 'T', props: { label: 'hello' } }
+    grid.addWidget(spec)
     await flush()
 
     expect(document.querySelector('[data-testid="portal"]')?.textContent).toBe('hello')
