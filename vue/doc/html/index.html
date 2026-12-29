@@ -42,7 +42,7 @@ const options: GridStackOptions = {
 <tr>
 <td><code>options</code></td>
 <td><code>GridStackOptions</code></td>
-<td>GridStack init options, including <code>children</code> for the initial layout</td>
+<td>GridStack init options, including <code>children</code> for the initial layout only (GS owns the layout after that: use <code>grid.save()</code> / <code>grid.load()</code>). Later changes only send the keys that changed to <code>grid.updateOptions()</code></td>
 </tr>
 <tr>
 <td><code>components</code></td>
