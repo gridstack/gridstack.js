@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { createApp, defineComponent, h, ref, type App } from 'vue'
 import type { GridHTMLElement, GridItemHTMLElement, GridStack as GridStackInstance } from 'gridstack'
 import type { GridStackWidget } from './src/types'
@@ -342,5 +342,38 @@ describe('GridStack Vue wrapper', () => {
     expect(mounts).toBe(1)
 
     node.el = realEl
+  })
+
+  it('#3474 only sends the changed options keys to updateOptions(), never children again', async () => {
+    // app re-renders with an unrelated option change, and children still holding the initial layout
+    const children = [{ id: 'a', x: 0, y: 0, w: 2, h: 1 }, { id: 'b', x: 2, y: 0, w: 2, h: 1 }]
+    const cls = ref('v1')
+    const tick = ref(0)
+    const Root = defineComponent({
+      setup() {
+        return () => h('div', { 'data-tick': tick.value }, [
+          h(GridStack, { options: { column: 12, cellHeight: 50, margin: 0, class: cls.value, children: children.map(w => ({ ...w })) } }),
+        ])
+      },
+    })
+
+    ;({ app, container } = mountApp(Root))
+    await flush()
+    const g = (container.querySelector('.grid-stack') as GridHTMLElement).gridstack!
+    const a = g.engine.nodes.find(n => n.id === 'a')!
+    g.update(a.el!, { x: 6 }) // user moved it - GS owns the layout now
+    const spy = vi.spyOn(g, 'updateOptions')
+
+    tick.value++ // same content, new options object
+    await flush()
+    expect(spy).not.toHaveBeenCalled()
+
+    cls.value = 'v2'
+    await flush()
+    expect(spy).toHaveBeenCalledTimes(1)
+    expect(spy).toHaveBeenCalledWith({ class: 'v2' })
+    expect(g.el.classList.contains('v2')).toBe(true)
+    expect(a.x).toBe(6) // not reverted to the initial children
+    spy.mockRestore()
   })
 })

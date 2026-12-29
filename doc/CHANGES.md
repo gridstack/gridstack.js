@@ -5,6 +5,7 @@ Change log
 <!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 **Table of Contents**  *generated with [DocToc](http://doctoc.herokuapp.com/)*
 
+- [14.1.3 (TBD)](#1413-tbd)
 - [14.1.2 (2026-12-27)](#1412-2026-12-27)
 - [14.1.1 (2026-11-16)](#1411-2026-11-16)
 - [14.1.0 (2026-11-04)](#1410-2026-11-04)
@@ -149,6 +150,9 @@ Change log
 - [v0.1.0 (2014-11-18)](#v010-2014-11-18)
 
 <!-- END doctoc generated TOC please keep comment here to allow auto update -->
+
+## 14.1.3 (TBD)
+* fix: [#3474](https://github.com/gridstack/gridstack.js/issues/3474) React/Vue: an `options` prop change now only sends the keys that changed to `updateOptions()`, and never `children` again (initial layout only - GS owns it after, use `save()`/`load()`). An unrelated change (ex: `class`) no longer moves the widgets back to the initial layout, even mid drag/resize
 
 ## 14.1.2 (2026-12-27)
 * fix: [#2718](https://github.com/gridstack/gridstack.js/issues/2718), [#2235](https://github.com/gridstack/gridstack.js/issues/2235) loading a layout at a smaller (breakpoint) column count scales it down like a column change would

@@ -49,7 +49,7 @@ const options: GridStackOptions = {
 
 | Prop | Type | Description |
 |---|---|---|
-| `options` | `GridStackOptions` | GridStack init options, including `children` for the initial layout |
+| `options` | `GridStackOptions` | GridStack init options, including `children` for the initial layout only (GS owns the layout after that: use `grid.save()` / `grid.load()`). Later changes only send the keys that changed to `grid.updateOptions()` |
 | `components` | `ComponentMap` | Map `component` string keys → Vue components |
 
 **Emits:** `added`, `change`, `removed`, `drag`, `dragstart`, `dragstop`, `dropped`, `resize`, `resizestart`, `resizestop`
