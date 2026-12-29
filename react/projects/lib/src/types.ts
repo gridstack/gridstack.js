@@ -12,6 +12,11 @@ import type {
 
 /** Host API stamped on `grid-stack` element as `_gridComp` for `addRemoveCB` dispatch */
 export interface GridStackHostApi {
+  /**
+   * Track an item element this grid created. It keeps rendering the item's content wherever GS moves the element
+   * (another grid, a sub-grid), so a drag between grids reparents the DOM instead of re-creating the content.
+   */
+  registerItem(id: string, el: GridItemHTMLElement): void;
   registerSyntheticItemId(id: string): void;
   unregisterSyntheticItemId(id: string): void;
   /** Notify React to re-read node props after GS `update()` / `updateCB` */

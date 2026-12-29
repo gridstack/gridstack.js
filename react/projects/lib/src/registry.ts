@@ -72,6 +72,7 @@ export function gsCreateReactComponents(
     const id = w.id;
     if (id) {
       el._gridItemRef = { id, gridComp: gridHost };
+      gridHost.registerItem(id, el);
 
       if (w.component) {
         // Utils.lazyLoad checks w.lazyLoad and grid.opts.lazyLoad with correct precedence.

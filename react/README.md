@@ -122,6 +122,8 @@ export function Board() {
 
 Render several `<GridStack>` instances (e.g. with `acceptWidgets: true`) to drag between grids—same pattern as Angular.
 
+Widgets keep their React state when dragged between grids (and sub-grids): like Angular, the `<GridStack>` that created a widget keeps rendering it while GS moves its element, so there is no unmount/remount. `useGridStack()` inside a widget refers to that `<GridStack>` (its `removeWidget()` removes from the grid the item is in now). If that `<GridStack>` unmounts, its widgets living in another grid are handed over to it (re-created once).
+
 ---
 
 ## Nested subgrids

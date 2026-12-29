@@ -60,3 +60,21 @@
 .h-full {
   height: 100%;
 }
+
+/* two grids side by side, to drag between them (like demo/two.html) */
+.demo-grids {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+.demo-panel {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-bottom: 2rem;
+}
+@media (max-width: 900px) {
+  .demo-grids {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

@@ -1,9 +1,9 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { createApp, defineComponent, h, ref, type App } from 'vue'
+import { createApp, defineComponent, h, onMounted, onUnmounted, ref, type App } from 'vue'
 import type { GridHTMLElement, GridItemHTMLElement, GridStack as GridStackInstance } from 'gridstack'
 import type { GridStackWidget } from './src/types'
 import { GridStack } from './src/gridstack'
-import { useWidgetSerializer, useGridStackItem } from './src/composables'
+import { useWidgetSerializer, useGridStackItem, useGridStack } from './src/composables'
 
 function flush(): Promise<void> {
   return new Promise((r) => setTimeout(r, 50))
@@ -375,5 +375,110 @@ describe('GridStack Vue wrapper', () => {
     expect(g.el.classList.contains('v2')).toBe(true)
     expect(a.x).toBe(6) // not reverted to the initial children
     spy.mockRestore()
+  })
+
+  describe('dragging between grids keeps the widget content (reparent, no re-create)', () => {
+    // each instance gets a new name, so a re-create shows in the log
+    let seq = 0
+    let log: string[] = []
+    let api: ReturnType<typeof useGridStack> | undefined
+    const W = defineComponent({
+      setup() {
+        const s = `w${++seq}`
+        const item = useGridStackItem()
+        api = useGridStack()
+        useWidgetSerializer({ serialize: () => ({ s }) })
+        onMounted(() => log.push(`mount ${s}`))
+        onUnmounted(() => log.push(`unmount ${s}`))
+        return () => h('span', { 'data-testid': 'w' }, `${s}:${item.node?.h}`)
+      },
+    })
+    const opts = { column: 12, cellHeight: 50, margin: 0, acceptWidgets: true }
+    const optsA = { ...opts, children: [{ id: 'x', x: 0, y: 0, w: 2, h: 1, component: 'W' }] }
+    const optsB = { ...opts, children: [] as GridStackWidget[] }
+    const showA = ref(true)
+    const showB = ref(true)
+    const text = () => document.querySelector('[data-testid="w"]')?.textContent
+
+    /** mount grids A (with widget x) and B, then drop x into B */
+    async function dropAtoB() {
+      seq = 0; log = []
+      showA.value = true; showB.value = true
+      const Root = defineComponent({
+        setup() {
+          return () => h('div', [
+            showA.value ? h(GridStack, { key: 'A', options: optsA, components: { W } }) : null,
+            showB.value ? h(GridStack, { key: 'B', options: optsB, components: { W } }) : null,
+          ])
+        },
+      })
+      ;({ app, container } = mountApp(Root))
+      await flush()
+      const [elA, elB] = Array.from(container.querySelectorAll('.grid-stack')) as GridHTMLElement[]
+      const [A, B] = [elA.gridstack!, elB.gridstack!]
+      const itemEl = elA.querySelector('.grid-stack-item') as GridItemHTMLElement
+      simulateCrossGridDrop(A, B, itemEl)
+      await flush()
+      return { A, B, elA, elB, itemEl }
+    }
+
+    it('keeps the same instance, follows changes in the new grid, saves and comes back', async () => {
+      const { A, B, elA, elB, itemEl } = await dropAtoB()
+      expect(elB.contains(itemEl)).toBe(true)
+      expect(log).toEqual(['mount w1'])
+      expect(text()).toBe('w1:1')
+
+      // a change in B (ex: resize) re-renders the widget, even though A's <GridStack> renders it
+      const t = B as unknown as { _triggerChangeEvent(): unknown }
+      const n = itemEl.gridstackNode!
+      n.h = 3
+      n._dirty = true
+      t._triggerChangeEvent()
+      await flush()
+      expect(text()).toBe('w1:3')
+
+      // B's save() still gets the widget serializer data
+      expect((B.save(false) as GridStackWidget[])[0].props).toEqual({ s: 'w1' })
+
+      // and back to A
+      simulateCrossGridDrop(B, A, itemEl)
+      await flush()
+      expect(elA.contains(itemEl)).toBe(true)
+      expect(log).toEqual(['mount w1'])
+    })
+
+    it('removing it from the new grid removes its content (also through useGridStack())', async () => {
+      let { B, itemEl } = await dropAtoB()
+      B.removeWidget(itemEl)
+      await flush()
+      expect(log).toEqual(['mount w1', 'unmount w1'])
+      expect(text()).toBeUndefined()
+      app.unmount(); container.remove()
+
+      ;({ B, itemEl } = await dropAtoB())
+      api!.removeWidget(itemEl) // A's api, item now in B
+      await flush()
+      expect(B.engine.nodes.length).toBe(0)
+      expect(log).toEqual(['mount w1', 'unmount w1'])
+    })
+
+    it('unmounting the grid it came from hands it to the new grid', async () => {
+      const { B, elB, itemEl } = await dropAtoB()
+      showA.value = false
+      await flush()
+      // A's Vue tree is gone, so it is re-created once, in B
+      expect(log).toEqual(['mount w1', 'unmount w1', 'mount w2'])
+      expect(elB.contains(itemEl)).toBe(true)
+      expect(text()).toBe('w2:1')
+      expect((B.save(false) as GridStackWidget[])[0].props).toEqual({ s: 'w2' })
+    })
+
+    it('unmounting the grid it was dragged to removes its content', async () => {
+      await dropAtoB()
+      showB.value = false
+      await flush()
+      expect(log).toEqual(['mount w1', 'unmount w1'])
+      expect(text()).toBeUndefined()
+    })
   })
 })

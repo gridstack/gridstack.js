@@ -78,6 +78,18 @@ function optionsSignatures(o: GridStackOptions): Record<string, string> {
   return sigs;
 }
 
+/** the <GridStack> host showing an item element now (the outermost grid it is in, sub-grids report to it) */
+function hostOf(el: GridItemHTMLElement): GridStackHostApi | undefined {
+  let g = el.gridstackNode?.grid;
+  while (g?.parentGridNode?.grid) g = g.parentGridNode.grid;
+  return (g?.el as GridHTMLElement | undefined)?._gridComp;
+}
+
+/** all nodes in a grid, including sub-grids */
+function allNodes(g: GridStack): GridStackNode[] {
+  return g.engine.nodes.flatMap((n) => [n as GridStackNode, ...(n.subGrid ? allNodes(n.subGrid) : [])]);
+}
+
 export const GridStackComponent = forwardRef<GridStackHandle, GridStackProps>(
   function GridStackComponent(
     {
@@ -113,6 +125,10 @@ export const GridStackComponent = forwardRef<GridStackHandle, GridStackProps>(
     // within the same microtask (cross-grid DnD: remove fires before add).
     const pendingRemovalRef = useRef(new Set<string>());
 
+    // Item elements we created, by id. Like Angular, we keep rendering their content wherever GS moves them
+    // (another grid, a sub-grid), so dragging between grids reparents the DOM instead of re-creating the content.
+    const itemElsRef = useRef(new Map<string, GridItemHTMLElement>());
+
     const serializersRef = useRef(new Map<string, () => Record<string, unknown> | undefined>());
     const deserializersRef = useRef(new Map<string, (data: Record<string, unknown>) => void>());
 
@@ -143,7 +159,19 @@ export const GridStackComponent = forwardRef<GridStackHandle, GridStackProps>(
         });
         serializersRef.current.delete(id);
         deserializersRef.current.delete(id);
+        itemElsRef.current.delete(id);
       });
+    }, []);
+
+    const registerItem = useCallback((id: string, el: GridItemHTMLElement) => {
+      itemElsRef.current.set(id, el);
+    }, []);
+
+    /** live node of an item we created, wherever it is now (its element knows) */
+    const findNode = useCallback((id: string): GridStackNode | undefined => {
+      const node = itemElsRef.current.get(id)?.gridstackNode;
+      if (node) return node as GridStackNode;
+      return gridRef.current ? Utils.findInGrid(gridRef.current, id, true) as GridStackNode | undefined : undefined;
     }, []);
 
     const registerWidgetSerializer = useCallback(
@@ -190,6 +218,7 @@ export const GridStackComponent = forwardRef<GridStackHandle, GridStackProps>(
 
     // Created once — delegates to callbacksRef so all callers always get fresh closures.
     const hostApiRef = useRef<GridStackHostApi>({
+      registerItem: (id, el) => registerItem(id, el),
       registerSyntheticItemId: (id) => callbacksRef.current.registerSyntheticItemId(id),
       unregisterSyntheticItemId: (id) => callbacksRef.current.unregisterSyntheticItemId(id),
       requestUpdate: () => callbacksRef.current.bumpLayout(),
@@ -235,7 +264,24 @@ export const GridStackComponent = forwardRef<GridStackHandle, GridStackProps>(
       setGridSession((s) => s + 1);
       setIsEmpty(!gridRef.current?.engine.nodes.length);
 
+      const self = hostApiRef.current;
+      const itemEls = itemElsRef.current;
       return () => {
+        // widgets we created that now live in another <GridStack>: hand them over so they keep showing (re-created there)
+        itemEls.forEach((itemEl, id) => {
+          const host = hostOf(itemEl);
+          if (!host || host === self) return;
+          itemEls.delete(id);
+          itemEl._gridItemRef = { id, gridComp: host };
+          itemEl.querySelectorAll<GridHTMLElement>(".grid-stack").forEach((sub) => { sub._gridComp = host; });
+          host.registerItem(id, itemEl);
+          if ((itemEl.gridstackNode as GridStackNode | undefined)?.component) host.registerSyntheticItemId(id);
+        });
+        // widgets another <GridStack> created that live in our grid: it can stop rendering them
+        if (gridRef.current) allNodes(gridRef.current).forEach((n) => {
+          const r = (n.el as GridItemHTMLElement | undefined)?._gridItemRef;
+          if (r && r.gridComp !== self) r.gridComp.unregisterSyntheticItemId(r.id);
+        });
         delete el._gridComp;
         gridRef.current?.destroy(false);
         gridRef.current = null;
@@ -262,22 +308,21 @@ export const GridStackComponent = forwardRef<GridStackHandle, GridStackProps>(
       const g = gridRef.current;
       if (!g) return;
 
+      // Cross-grid DnD: GS reuses the item element, and the <GridStack> that created it keeps rendering its
+      // content (no re-create). Let that one re-read the node when it changes in our grid.
+      const updateOwners = (nodes: GridStackNode[]) => {
+        const owners = new Set<GridStackHostApi>();
+        nodes.forEach((n) => {
+          const owner = (n.el as GridItemHTMLElement | undefined)?._gridItemRef?.gridComp;
+          if (owner && owner !== hostApiRef.current) owners.add(owner);
+        });
+        owners.forEach((owner) => owner.requestUpdate());
+      };
+
       const addedHandler: GridStackNodesHandler = (e, nodes) => {
         bumpLayout();
         setIsEmpty(false);
-        // Cross-grid DnD: GS reuses the existing item element (no addRemoveCB call), so
-        // `_gridItemRef.gridComp` still points at the source grid. Transfer portal
-        // ownership to this grid or the React subtree gets unmounted (item content vanishes).
-        nodes.forEach((node) => {
-          const n = node as GridStackNode;
-          const el = n.el as GridItemHTMLElement | undefined;
-          const ref = el?._gridItemRef;
-          if (n.component && ref && ref.gridComp !== hostApiRef.current) {
-            ref.gridComp.unregisterSyntheticItemId(ref.id);
-            hostApiRef.current.registerSyntheticItemId(ref.id);
-            el._gridItemRef = { id: ref.id, gridComp: hostApiRef.current };
-          }
-        });
+        updateOwners(nodes);
         onAdded?.(e, nodes);
       };
       g.on("added", addedHandler);
@@ -288,6 +333,7 @@ export const GridStackComponent = forwardRef<GridStackHandle, GridStackProps>(
       // drag/resize did not, so resizing an item never reached React (#2974).
       const changeHandler: GridStackNodesHandler = (e, nodes) => {
         bumpLayout();
+        updateOwners(nodes);
         onChange?.(e, nodes);
       };
       g.on("change", changeHandler);
@@ -295,6 +341,7 @@ export const GridStackComponent = forwardRef<GridStackHandle, GridStackProps>(
       const removedHandler: GridStackNodesHandler = (e, nodes) => {
         bumpLayout();
         setIsEmpty(!g.engine.nodes.length);
+        updateOwners(nodes);
         onRemoved?.(e, nodes);
       };
       g.on("removed", removedHandler);
@@ -348,16 +395,17 @@ export const GridStackComponent = forwardRef<GridStackHandle, GridStackProps>(
       () => ({
         grid: gridRef.current,
         layoutVersion,
+        findNode,
         registerWidgetSerializer,
       }),
-      [layoutVersion, registerWidgetSerializer]
+      [layoutVersion, findNode, registerWidgetSerializer]
     );
 
     const syntheticItems = useMemo(() => {
       const g = gridRef.current;
       if (!g || syntheticIds.size === 0) return null;
       return Array.from(syntheticIds).map((synId) => {
-        const node = Utils.findInGrid(g, synId, true) as GridStackWidget | undefined;
+        const node = findNode(synId) as GridStackWidget | undefined;
         if (!node?.component) return null;
         const Comp = components[node.component];
         if (!Comp) return null;
@@ -368,7 +416,7 @@ export const GridStackComponent = forwardRef<GridStackHandle, GridStackProps>(
           </GridStackItem>
         );
       });
-    }, [syntheticIds, components, layoutVersion]);
+    }, [syntheticIds, components, layoutVersion, findNode]);
 
     const rootClass =
       className != null && className.includes("grid-stack")

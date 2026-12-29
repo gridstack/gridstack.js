@@ -8,6 +8,10 @@
 
 **Recommended:** define layout as JSON (`options.children`) plus a `components` map keyed by the `component` field on each widget, mirroring Angular’s `selector` + `input` (`component` + `props`). React content is rendered with **`createPortal`** into `.grid-stack-item-content` so the React tree can stay mounted across drag/reparent when the DOM node moves.
 
+## Cross-grid drag keeps the content (owner model)
+
+React can't move a subtree from one parent component to another without unmounting it, so the `<GridStack>` that created a widget keeps rendering it wherever GS moves its element (another grid, a sub-grid) - same as Angular, where the item component stays in the source grid's `ViewContainerRef`. GS reparents the element, and the `.grid-stack-item-content` node the portal targets moves with it, so nothing is re-created. The host looks its widgets up by element (`findNode()`), the grid a widget is dragged to tells the owner to re-render it on `added`/`change`/`removed`, and on unmount an owner hands its widgets living elsewhere to that grid's `<GridStack>` (re-created once there, as its own React tree is going away).
+
 **Not recommended:** driving the grid purely from React with `items.map(() => <GridStackItem>)` as the source of truth for *which* widgets exist. That fights GridStack’s ownership of add/remove and external drops.
 
 ## Save / restore
