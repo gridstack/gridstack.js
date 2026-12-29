@@ -605,7 +605,20 @@ export class Utils {
     if (obj instanceof Date) {
       return new Date(obj) as unknown as T; // has no fields to copy
     }
+    if (obj instanceof Map) {
+      return new Map(obj) as unknown as T; // no own fields either
+    }
+    if (obj instanceof Set) {
+      return new Set(obj) as unknown as T;
+    }
     return {...obj};
+  }
+
+  /** true for plain `{}` objects (or Object.create(null)) - not arrays, Date, Map, Set or class instances */
+  protected static isPlainObject(obj: unknown): boolean {
+    if (obj === null || typeof obj !== 'object') return false;
+    const proto = Object.getPrototypeOf(obj);
+    return proto === Object.prototype || proto === null;
   }
 
   /**
@@ -615,6 +628,11 @@ export class Utils {
   static cloneDeep<T>(obj: T): T {
     // list of fields we will skip during cloneDeep (nested objects, other internal)
     const skipFields = ['parentGrid', 'el', 'grid', 'subGrid', 'engine'];
+    // class instances (and unknown types) can't be copied safely: keep them as-is rather than lose their type
+    if (obj !== null && typeof obj === 'object' && !Array.isArray(obj) && !Utils.isPlainObject(obj)
+      && !(obj instanceof Date) && !(obj instanceof Map) && !(obj instanceof Set)) {
+      return obj;
+    }
     const ret = Utils.clone(obj);
     for (const key in ret) {
       // NOTE: we don't support function/circular dependencies so skip those properties for now...
