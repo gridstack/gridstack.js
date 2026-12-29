@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { createRoot, type Root } from "react-dom/client";
 import { act } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { GridHTMLElement, GridItemHTMLElement, GridStack as GridStackInstance } from "gridstack";
 import type { GridStackWidget } from "gridstack";
 import { GridStack } from "./src/gridstack";
@@ -377,6 +377,114 @@ describe("GridStack React wrapper", () => {
     expect(mounts).toBe(1);
 
     node.el = realEl;
+  });
+
+  describe("#3474 options changes after init", () => {
+    // app re-renders with an unrelated option change, and children still holding the initial layout
+    const children = [{ id: "a", x: 0, y: 0, w: 2, h: 1 }, { id: "b", x: 2, y: 0, w: 2, h: 1 }];
+    const render = (cls: string) => root.render(
+      <GridStack options={{ column: 12, cellHeight: 50, margin: 0, class: cls, children: children.map(w => ({ ...w })) }} />
+    );
+    const getGrid = () => (container.querySelector(".grid-stack") as GridHTMLElement).gridstack as GridStackInstance;
+
+    it("only sends the changed keys to updateOptions(), never children again", async () => {
+      await act(async () => { render("v1"); });
+      await act(flush);
+      const g = getGrid();
+      const a = g.engine.nodes.find(n => n.id === "a")!;
+      g.update(a.el!, { x: 6 }); // user moved it - GS owns the layout now
+      const spy = vi.spyOn(g, "updateOptions");
+
+      await act(async () => { render("v1"); }); // same content, new object
+      await act(flush);
+      expect(spy).not.toHaveBeenCalled();
+
+      await act(async () => { render("v2"); });
+      await act(flush);
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy).toHaveBeenCalledWith({ class: "v2" });
+      expect(g.el.classList.contains("v2")).toBe(true);
+      expect(a.x).toBe(6); // not reverted to the initial children
+      spy.mockRestore();
+    });
+
+    it("doesn't restore the size of an item being resized", async () => {
+      await act(async () => { render("v1"); });
+      await act(flush);
+      const g = getGrid();
+      const a = g.engine.nodes.find(n => n.id === "a")!;
+      g.engine.cleanNodes().beginUpdate(a); // resizestart
+      a._resizing = true;
+      g.update(a.el!, { w: 4 });            // resize
+      expect(a.w).toBe(4);
+
+      await act(async () => { render("v2"); }); // unrelated re-render mid gesture
+      await act(flush);
+      expect(g.el.classList.contains("v2")).toBe(true);
+      expect(a.w).toBe(4);
+
+      delete a._resizing;
+      g.engine.endUpdate();
+    });
+
+    // the app still passes its old children after a widget was dragged to another grid / sub-grid:
+    // GS reparented the element, it must not be re-created (or removed) by an unrelated options change
+    let mounts = 0;
+    function M() {
+      useEffect(() => { mounts++; }, []);
+      return <span data-testid="m">m</span>;
+    }
+    const mounted = () => document.querySelectorAll('[data-testid="m"]').length;
+
+    it("keeps a widget dragged to another grid (content not re-created)", async () => {
+      mounts = 0;
+      const opts = (cls: string) => ({ column: 12, cellHeight: 50, margin: 0, acceptWidgets: true, class: cls });
+      const renderTwo = (cls: string) => root.render(<>
+        <GridStack options={{ ...opts(cls), children: [{ id: "x", x: 0, y: 0, w: 2, h: 1, component: "M" }] }} components={{ M }} />
+        <GridStack options={{ ...opts(cls), children: [] }} components={{ M }} />
+      </>);
+      await act(async () => { renderTwo("v1"); });
+      await act(flush);
+      const [elA, elB] = Array.from(container.querySelectorAll(".grid-stack")) as GridHTMLElement[];
+      const itemEl = elA.querySelector(".grid-stack-item") as GridItemHTMLElement;
+      await act(async () => { simulateCrossGridDrop(elA.gridstack!, elB.gridstack!, itemEl); });
+      await act(flush);
+      const dropped = mounts; // TODO: the drop itself re-mounts today (portal ownership moves to the other <GridStack>)
+
+      await act(async () => { renderTwo("v2"); });
+      await act(flush);
+      expect(elB.contains(itemEl)).toBe(true);
+      expect(elA.gridstack!.engine.nodes.length).toBe(0);
+      expect(elB.gridstack!.engine.nodes.length).toBe(1);
+      expect(mounted()).toBe(1);
+      expect(mounts).toBe(dropped);
+    });
+
+    it("keeps a widget dragged into a sub-grid (content not re-created)", async () => {
+      mounts = 0;
+      const renderNested = (cls: string) => root.render(
+        <GridStack options={{ column: 12, cellHeight: 50, margin: 0, class: cls, children: [
+          { id: "x", x: 0, y: 0, w: 2, h: 1, component: "M" },
+          { id: "sub", x: 2, y: 0, w: 6, h: 4, subGridOpts: { column: 6, cellHeight: 50, margin: 0, acceptWidgets: true, children: [] } },
+        ] }} components={{ M }} />
+      );
+      await act(async () => { renderNested("v1"); });
+      await act(flush);
+      const g = getGrid();
+      const sub = g.engine.nodes.find(n => n.id === "sub")!.subGrid!;
+      const itemEl = g.engine.nodes.find(n => n.id === "x")!.el as GridItemHTMLElement;
+      await act(async () => { simulateCrossGridDrop(g, sub, itemEl); });
+      await act(flush);
+      expect(mounts).toBe(1);
+
+      await act(async () => { renderNested("v2"); });
+      await act(flush);
+      expect(sub.el.contains(itemEl)).toBe(true);
+      expect(g.engine.nodes.map(n => n.id)).toEqual(["sub"]);
+      expect(sub.engine.nodes.map(n => n.id)).toEqual(["x"]);
+      expect(mounted()).toBe(1);
+      expect(mounts).toBe(1);
+    });
   });
 
   it("#2960 useGridStack().removeWidget takes an element, matching core's signature", async () => {

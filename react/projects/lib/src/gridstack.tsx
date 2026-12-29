@@ -30,6 +30,11 @@ import type {
 export type ComponentMap = Record<string, ComponentType<Record<string, unknown>>>;
 
 export interface GridStackProps {
+  /**
+   * grid options. Later changes only send the keys that changed to `grid.updateOptions()`.
+   * NOTE: `children` is only the initial layout - GS owns the layout after that, so use `grid.save()` to persist it
+   * and `grid.load()` to replace it, rather than keeping a copy in state #3474
+   */
   options: GridStackOptions;
   /** Map `component` field in widget JSON to React components (recommended / component mode) */
   components?: ComponentMap;
@@ -56,12 +61,21 @@ export interface GridStackHandle {
   getGrid: () => GridStack | null;
 }
 
-function optionsSignature(o: GridStackOptions): string {
-  try {
-    return JSON.stringify(o);
-  } catch {
-    return String(o);
+/**
+ * per-key JSON of the options, used to only send what changed to updateOptions().
+ * Skips `children`: they are only the initial layout, GS owns the layout after init (use grid.load() to replace it) #3474
+ */
+function optionsSignatures(o: GridStackOptions): Record<string, string> {
+  const sigs: Record<string, string> = {};
+  for (const [k, v] of Object.entries(o)) {
+    if (k === "children") continue;
+    try {
+      sigs[k] = JSON.stringify(v) ?? String(v);
+    } catch {
+      sigs[k] = String(v);
+    }
   }
+  return sigs;
 }
 
 export const GridStackComponent = forwardRef<GridStackHandle, GridStackProps>(
@@ -189,8 +203,9 @@ export const GridStackComponent = forwardRef<GridStackHandle, GridStackProps>(
       installGridStackReactCallbacks();
     }, []);
 
-    const optsSig = optionsSignature(options);
-    const prevOptsSig = useRef<string | null>(null);
+    const optsSigs = optionsSignatures(options);
+    const optsSig = JSON.stringify(optsSigs);
+    const prevOptsSigs = useRef<Record<string, string> | null>(null);
 
     // Grid init — runs once on mount, tears down on unmount.
     // Splitting init from the options-update effect prevents destroying + recreating the grid
@@ -215,7 +230,7 @@ export const GridStackComponent = forwardRef<GridStackHandle, GridStackProps>(
       });
 
       gridRef.current = GridStack.init(options, el);
-      prevOptsSig.current = optsSig;
+      prevOptsSigs.current = optsSigs;
       setLayoutVersion((v) => v + 1);
       setGridSession((s) => s + 1);
       setIsEmpty(!gridRef.current?.engine.nodes.length);
@@ -224,16 +239,23 @@ export const GridStackComponent = forwardRef<GridStackHandle, GridStackProps>(
         delete el._gridComp;
         gridRef.current?.destroy(false);
         gridRef.current = null;
-        prevOptsSig.current = null;
+        prevOptsSigs.current = null;
       };
     }, []); // eslint-disable-line react-hooks/exhaustive-deps -- intentionally init once
 
-    // Options update — calls GS updateOptions when content changes without recreating the grid.
+    // Options update — calls GS updateOptions with only the keys that changed, without recreating the grid.
+    // `children` is never sent again: re-sending the initial (or app saved) layout with an unrelated change
+    // would move the widgets back, even mid drag/resize #3474
     useLayoutEffect(() => {
-      if (!gridRef.current || prevOptsSig.current === null || prevOptsSig.current === optsSig)
-        return;
-      gridRef.current.updateOptions(options);
-      prevOptsSig.current = optsSig;
+      const prev = prevOptsSigs.current;
+      if (!gridRef.current || !prev) return;
+      prevOptsSigs.current = optsSigs;
+      const changed: Record<string, unknown> = {};
+      let hasChanges = false;
+      for (const k in optsSigs) {
+        if (optsSigs[k] !== prev[k]) { changed[k] = (options as Record<string, unknown>)[k]; hasChanges = true; }
+      }
+      if (hasChanges) gridRef.current.updateOptions(changed as GridStackOptions);
     }, [optsSig]); // eslint-disable-line react-hooks/exhaustive-deps
 
     useEffect(() => {

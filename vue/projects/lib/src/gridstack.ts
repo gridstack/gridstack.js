@@ -31,9 +31,28 @@ import type {
 export type ComponentMap = Record<string, Component>
 
 /**
+ * per-key JSON of the options, used to only send what changed to updateOptions().
+ * Skips `children`: they are only the initial layout, GS owns the layout after init (use grid.load() to replace it) #3474
+ */
+function optionsSignatures(o: GridStackOptions): Record<string, string> {
+  const sigs: Record<string, string> = {}
+  for (const [k, v] of Object.entries(o)) {
+    if (k === 'children') continue
+    try {
+      sigs[k] = JSON.stringify(v) ?? String(v)
+    } catch {
+      sigs[k] = String(v)
+    }
+  }
+  return sigs
+}
+
+/**
  * `<GridStack>` — root component.
  *
- * - Pass `options` (with `children`) to seed the initial layout.
+ * - Pass `options` (with `children`) to seed the initial layout. `children` is only the initial layout: GS owns the layout
+ *   after that, so use `grid.save()` to persist it and `grid.load()` to replace it. Later `options` changes only send the keys
+ *   that changed to `grid.updateOptions()` (#3474).
  * - Pass `components` to map `component` strings in widget JSON to Vue components.
  * - Listens to all GS events via emits; also exposes `getGrid()` for imperative access.
  * - Use the `#empty` slot to render content when the grid has no items.
@@ -74,6 +93,8 @@ export const GridStackComponent = defineComponent({
     // Raw (non-reactive) reference to the GridStack instance.
     // IMPORTANT: never wrap in Vue ref() — Vue proxies break GS internals.
     let grid: GridStack | null = null
+    /** options we last applied (per key JSON), to only send what changed */
+    let prevOptsSigs: Record<string, string> = {}
 
     /**
      * Reactive flag that flips to true once the grid is initialized.
@@ -180,6 +201,7 @@ export const GridStackComponent = defineComponent({
 
       grid = GridStack.init(props.options, rootEl)
       if (!grid) return
+      prevOptsSigs = optionsSignatures(props.options)
       gridReady.value = true
       layoutVersion.value++
       isEmpty.value = !grid.engine.nodes.length
@@ -195,11 +217,20 @@ export const GridStackComponent = defineComponent({
       gridReady.value = false
     })
 
-    // Watch for options reference changes and forward to the live grid instance.
+    // Watch for options reference changes and forward only the keys that changed to the live grid instance.
+    // `children` is never sent again: re-sending the initial layout with an unrelated change would move the widgets back #3474
     watch(
       () => props.options,
       (next) => {
-        grid?.updateOptions(next)
+        if (!grid) return
+        const sigs = optionsSignatures(next)
+        const changed: Record<string, unknown> = {}
+        let hasChanges = false
+        for (const k in sigs) {
+          if (sigs[k] !== prevOptsSigs[k]) { changed[k] = (next as Record<string, unknown>)[k]; hasChanges = true }
+        }
+        prevOptsSigs = sigs
+        if (hasChanges) grid.updateOptions(changed as GridStackOptions)
       },
     )
 

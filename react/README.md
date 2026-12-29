@@ -132,6 +132,8 @@ Use `subGridOpts.children` on a widget; nested grids use the same `components` m
 
 ## Save and restore
 
+GridStack owns the layout: `options.children` is only the **initial** layout. Don't keep a copy of the layout in React state and pass it back through `options` (it is ignored after init). Use `save()` to persist the layout and `grid.load()` to replace it. Later `options` changes only send the keys that changed to `grid.updateOptions()`.
+
 ```tsx
 const { grid, save } = useGridStack();
 
