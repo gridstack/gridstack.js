@@ -156,6 +156,8 @@ GridStack no longer requires external dependencies as of v1 (lodash was removed 
 
 search for ['gridstack' under NPM](https://www.npmjs.com/search?q=gridstack&ranking=popularity) for latest, more to come...
 
+**Note for 3rd party wrappers:** listed integrations must depend on `gridstack` (peer or regular dependency) and not copy/bundle its code, so users get updates and security fixes straight from the official package.
+
 - **Angular**: we ship out of the box an Angular wrapper - see <a href="https://github.com/gridstack/gridstack.js/tree/master/angular" target="_blank">Angular Component</a>.
 - **Angular9**: [lb-gridstack](https://github.com/pfms84/lb-gridstack) Note: very old v0.3 gridstack instance so recommend for **concept ONLY if you wish to use directive instead**. Code has **not been vented** at as I use components.
 - **AngularJS**: [gridstack-angular](https://github.com/kdietrich/gridstack-angular)
