@@ -602,6 +602,9 @@ export class Utils {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return [...obj] as any;
     }
+    if (obj instanceof Date) {
+      return new Date(obj) as unknown as T; // has no fields to copy
+    }
     return {...obj};
   }
 

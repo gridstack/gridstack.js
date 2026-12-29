@@ -2039,6 +2039,17 @@ describe('gridstack >', () => {
       expect(find('sub').subGrid!.getMargin()).toBe(5);
     });
 
+    it('should keep a Date in the widget data >', () => {
+      const widget = (time: number) => ({id: 'a', props: {due: new Date(time)}}) as GridStackWidget;
+      const due = () => (grid.save(false) as any)[0].props.due;
+      grid = GridStack.addGrid(parent, {children: [widget(1)]})!;
+      expect(due()).toEqual(new Date(1));
+      grid.update(findEl('a'), widget(2));
+      expect(due()).toEqual(new Date(2));
+      grid.load([widget(3)]);
+      expect(due()).toEqual(new Date(3));
+    });
+
     it('should turn an item into a sub grid and back >', () => {
       grid = GridStack.addGrid(parent, {children: [{id: 'a'}, {id: 'b'}]})!;
       grid.makeSubGrid(findEl('a'));
