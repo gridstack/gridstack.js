@@ -262,6 +262,8 @@ export class GridStack {
   /** @internal last 2 cell widths used for 'auto' cellHeight, and the pair we bounce between when a scrollbar toggles #2945 */
   protected _autoCellW?: [number, number?];
   protected _autoCellLock?: [number, number];
+  /** @internal unit of each margin side, which can differ (ex: '5px 1rem') */
+  protected _marginUnits!: Record<string, string>;
   /** @internal set when trackResize is on, cleared when off */
   protected _sizeThrottle?: () => void;
   /** @internal limit auto cell resizing method */
@@ -552,11 +554,11 @@ export class GridStack {
     //... and set the create options
     const subOpts: GridStackOptions = { ...(subGridTemplate || {}), ...(ops || node!.subGridOpts || {}) };
     // by default sub-grid inherit from us | parent, other than id, children, etc...
-    const parentOpts = { ...this.opts };
+    const parentOpts = { ...this.opts, ...this._getMargins() };
+    delete parentOpts.marginUnit; // already part of the sides above
     // our sides & units were computed from our own margin/cellHeight, so they don't apply to the ones the sub-grid sets
     if (subOpts.margin !== undefined) {
       delete parentOpts.marginTop; delete parentOpts.marginRight; delete parentOpts.marginBottom; delete parentOpts.marginLeft;
-      delete parentOpts.marginUnit;
     }
     if (subOpts.cellHeight !== undefined) delete parentOpts.cellHeightUnit;
     ops = Utils.cloneDeep({
@@ -704,7 +706,8 @@ export class GridStack {
 
     // check if save entire grid options (needed for recursive) + children...
     if (saveGridOpt) {
-      const o: InternalGridStackOptions = Utils.cloneDeep(this.opts);
+      const o: InternalGridStackOptions = { ...Utils.cloneDeep(this.opts), ...this._getMargins() };
+      delete o.marginUnit; // already part of the sides above
       // delete default values that will be recreated on launch
       if (o.marginBottom === o.marginTop && o.marginRight === o.marginLeft && o.marginTop === o.marginRight) {
         o.margin = o.marginTop;
@@ -2345,28 +2348,38 @@ export class GridStack {
     // see if top/bottom/left/right need to be set as well
     const keys = ['marginTop', 'marginRight', 'marginBottom', 'marginLeft'];
     const optsRec = this.opts as Record<string, unknown>;
+    const units: Record<string, string> = this._marginUnits = {};
     keys.forEach(k => {
       if (optsRec[k] === undefined) {
         optsRec[k] = margin;
+        units[k] = data.unit;
       } else {
-        data = Utils.parseHeight(optsRec[k] as numberOrString);
-        optsRec[k] = data.h;
+        const side = Utils.parseHeight(optsRec[k] as numberOrString);
+        optsRec[k] = side.h;
+        units[k] = side.unit;
         delete this.opts.margin;
       }
     });
-    this.opts.marginUnit = data.unit; // in case side were spelled out, use those units instead...
-    if (this.opts.marginTop === this.opts.marginBottom && this.opts.marginLeft === this.opts.marginRight && this.opts.marginTop === this.opts.marginRight) {
+    this.opts.marginUnit = units.marginTop; // in case side were spelled out, use those units instead...
+    if (keys.every(k => optsRec[k] === optsRec.marginTop && units[k] === units.marginTop)) {
       this.opts.margin = this.opts.marginTop; // makes it easier to check for no-ops in setMargin()
     }
 
     // finally Update the CSS margin variables (inside the cell height) */
     const style = this.el.style;
-    style.setProperty('--gs-item-margin-top', `${this.opts.marginTop}${this.opts.marginUnit}`);
-    style.setProperty('--gs-item-margin-bottom', `${this.opts.marginBottom}${this.opts.marginUnit}`);
-    style.setProperty('--gs-item-margin-right', `${this.opts.marginRight}${this.opts.marginUnit}`);
-    style.setProperty('--gs-item-margin-left', `${this.opts.marginLeft}${this.opts.marginUnit}`);
+    style.setProperty('--gs-item-margin-top', `${this.opts.marginTop}${units.marginTop}`);
+    style.setProperty('--gs-item-margin-bottom', `${this.opts.marginBottom}${units.marginBottom}`);
+    style.setProperty('--gs-item-margin-right', `${this.opts.marginRight}${units.marginRight}`);
+    style.setProperty('--gs-item-margin-left', `${this.opts.marginLeft}${units.marginLeft}`);
 
     return this;
+  }
+
+  /** @internal the 4 margin sides as options for another grid: plain number for px, else string with the unit (ex: '1rem') */
+  protected _getMargins(): GridStackOptions {
+    const side = (k: 'marginTop' | 'marginRight' | 'marginBottom' | 'marginLeft') =>
+      this._marginUnits[k] === 'px' ? this.opts[k] : `${this.opts[k]}${this._marginUnits[k]}`;
+    return { marginTop: side('marginTop'), marginRight: side('marginRight'), marginBottom: side('marginBottom'), marginLeft: side('marginLeft') };
   }
 
   /** @internal current version compiled in code */

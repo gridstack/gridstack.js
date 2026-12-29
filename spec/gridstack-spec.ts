@@ -1,4 +1,4 @@
-import { GridItemHTMLElement, GridStack, GridStackNode, GridStackWidget } from '../src/gridstack';
+import { GridItemHTMLElement, GridStack, GridStackNode, GridStackOptions, GridStackWidget } from '../src/gridstack';
 import { Utils } from '../src/utils';
 
 describe('gridstack >', () => {
@@ -1972,6 +1972,48 @@ describe('gridstack >', () => {
       const saved = grid.save() as GridStackWidget[];
       expect(saved[0].subGridOpts!.children!.length).toBe(1);
       expect(saved[0].subGridOpts!.children![0].id).toBe('kid');
+    });
+
+    const margins = (g: GridStack) => ['top', 'right', 'bottom', 'left'].map(side => g.el.style.getPropertyValue('--gs-item-margin-' + side));
+    it('should keep the margin unit when saved and loaded back >', () => {
+      const all: [string, GridStackOptions][] = [
+        ['1rem', {margin: '1rem'}],
+        ['10rem', {margin: '10rem'}],
+        ['5px', {margin: 5}],
+        ['1rem 2rem', {marginTop: '1rem', marginRight: '2rem', marginBottom: '1rem', marginLeft: '2rem'}],
+        ['1px 1rem', {marginTop: 1, marginRight: '1rem', marginBottom: 1, marginLeft: '1rem'}],
+      ];
+      all.forEach(([margin, opts]) => {
+        grid = GridStack.addGrid(parent, {margin})!;
+        const before = margins(grid);
+        expect(before[0]).toBe(margin.split(' ')[0]);
+        const saved = grid.save(true, true) as GridStackOptions;
+        expect(saved).toEqual({...opts, children: []});
+        grid.destroy();
+        grid = GridStack.addGrid(parent, saved)!;
+        expect(margins(grid)).toEqual(before);
+        grid.destroy();
+      });
+    });
+
+    it('should inherit the parent margin with its unit in a nested grid >', () => {
+      grid = GridStack.addGrid(parent, {margin: '1rem', children: [
+        {id: 'sub', w: 4, h: 4, subGridOpts: {children: [{id: 'kid', w: 2}]}}
+      ]})!;
+      const sub = find('sub').subGrid!;
+      expect(margins(sub)).toEqual(['1rem', '1rem', '1rem', '1rem']);
+      sub.margin(5); // a plain number is still px when changed later
+      expect(margins(sub)).toEqual(['5px', '5px', '5px', '5px']);
+    });
+
+    it('should keep a plain number side as px when the parent margin has another unit >', () => {
+      grid = GridStack.addGrid(parent, {margin: '1rem', children: [{id: 'sub', w: 4, h: 4, subGridOpts: {marginTop: 5, children: [{}]}}]})!;
+      expect(margins(find('sub').subGrid!)).toEqual(['5px', '1rem', '1rem', '1rem']);
+      const saved = grid.save(true, true) as GridStackOptions;
+      expect(saved.children![0].subGridOpts).toMatchObject({marginTop: 5, marginRight: '1rem', marginBottom: '1rem', marginLeft: '1rem'});
+      grid.destroy();
+      grid = GridStack.addGrid(parent, saved)!;
+      expect(margins(find('sub').subGrid!)).toEqual(['5px', '1rem', '1rem', '1rem']);
     });
 
     it('should use the margin and cellHeight set in subGridOpts rather than the parent ones >', () => {
