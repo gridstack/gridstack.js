@@ -1960,6 +1960,26 @@ describe('gridstack >', () => {
       expect(grid.engine.nodes.map(n => n.id)).toEqual(['b', 'c']);
     });
 
+    it('should create the nested grid when loading it over a regular item >', () => {
+      const layout = [{id: 'a', x: 0, y: 0, w: 4, h: 4, subGridOpts: {children: [{id: 'kid', x: 1, y: 0, w: 2}]}}];
+      grid = GridStack.addGrid(parent, {children: [{id: 'a', x: 0, y: 0, w: 4, h: 4}]})!;
+      const el = findEl('a');
+      grid.load(Utils.cloneDeep(layout));
+
+      expect(findEl('a')).toBe(el); // updated, not re-created
+      const sub = find('a').subGrid!;
+      expect(sub.el.parentElement!.parentElement).toBe(el);
+      expect(sub.parentGridNode).toBe(find('a'));
+      expect(sub.getColumn()).toBe(4);
+      expect(sub.getGridItems().length).toBe(1);
+      expect(grid.save(false)).toEqual(layout);
+
+      layout[0].subGridOpts.children[0].x = 0;
+      grid.load(Utils.cloneDeep(layout));
+      expect(find('a').subGrid).toBe(sub); // still the same one
+      expect(grid.save(false)).toEqual(layout);
+    });
+
     it('should create a nested grid from subGridOpts and save it back >', () => {
       grid = GridStack.addGrid(parent, {children: [
         {id: 'sub', w: 4, h: 4, subGridOpts: {children: [{id: 'kid', w: 2}]}}
