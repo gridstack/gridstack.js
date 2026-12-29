@@ -1,6 +1,6 @@
 import { inject, onBeforeUnmount, onMounted } from 'vue'
 import { Utils } from 'gridstack'
-import type { GridStackElement, GridStackNode } from 'gridstack'
+import type { GridItemHTMLElement, GridStackElement, GridStackNode } from 'gridstack'
 import { GS_CONTEXT_KEY, GS_ITEM_CONTEXT_KEY } from './gridstack-context'
 import type { GridStackWidget } from './types'
 
@@ -25,12 +25,14 @@ export function useGridStack() {
     addWidget(w: GridStackWidget) {
       return ctx.grid?.addWidget(w)
     },
+    /** remove from the grid the item is in now (it may have been dragged to another grid or a sub-grid) */
     removeWidget(
       el: GridStackElement,
       removeDOM?: boolean,
       triggerEvent?: boolean,
     ) {
-      return ctx.grid?.removeWidget(el, removeDOM, triggerEvent)
+      Utils.getElements(el).forEach((e) =>
+        ((e as GridItemHTMLElement).gridstackNode?.grid ?? ctx.grid)?.removeWidget(e, removeDOM, triggerEvent))
     },
     removeAll(removeDOM = true) {
       return ctx.grid?.removeAll(removeDOM)
@@ -72,8 +74,8 @@ export function useGridStackItem(): UseGridStackItemResult {
     get node() {
       // Access layoutVersion to make this reactive during render.
       void gsCtx.layoutVersion.value
-      const g = gsCtx.grid
-      return g ? Utils.findInGrid(g, itemCtx.id, true) : undefined
+      // found by its element, so items dragged to another grid or a sub-grid are still found
+      return gsCtx.findNode(itemCtx.id)
     },
   }
 }

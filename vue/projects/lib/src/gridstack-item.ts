@@ -10,7 +10,6 @@ import {
   watch,
   type PropType,
 } from 'vue'
-import { Utils } from 'gridstack'
 import { GS_CONTEXT_KEY, GS_ITEM_CONTEXT_KEY } from './gridstack-context'
 import type { GridStackWidget } from './types'
 
@@ -48,7 +47,7 @@ export const GridStackItem = defineComponent({
     function syncContainer() {
       const g = ctx!.grid
       if (!g) return
-      const node = Utils.findInGrid(g, props.id, true)
+      const node = ctx!.findNode(props.id)
       const cont = (node?.el?.querySelector('.grid-stack-item-content') as HTMLElement | null) ?? null
       // Mid drag/resize `node.el` is GS's placeholder (no content container); a `change` fired then
       // must not null the target or the teleport unmounts and the widget loses its state (#3459).
@@ -61,7 +60,7 @@ export const GridStackItem = defineComponent({
       const g = ctx!.grid
       if (!g) return
 
-      const node = Utils.findInGrid(g, props.id, true)
+      const node = ctx!.findNode(props.id)
       if (!node?.el) {
         // Item not yet in any grid — add it.
         g.addWidget({ ...props.options, id: props.id } as GridStackWidget)
@@ -77,7 +76,7 @@ export const GridStackItem = defineComponent({
       // any custom handle selectors the slot content may have introduced.
       void Promise.resolve().then(() => {
         if (!alive) return
-        const n = Utils.findInGrid(g, props.id, true)
+        const n = ctx!.findNode(props.id)
         if (n?.el) g.refreshDragHandles(n.el)
       })
     })
@@ -102,7 +101,7 @@ export const GridStackItem = defineComponent({
 
       const g = ctx!.grid
       if (!g?.engine) return
-      const node = Utils.findInGrid(g, props.id, true)
+      const node = ctx!.findNode(props.id)
       if (!node?.el || !node.grid) return
       if (node.grid === g) {
         try {

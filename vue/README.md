@@ -120,9 +120,11 @@ interface GridStackWidget {
 
 ## Widget reparenting (cross-grid DnD)
 
-Widget components are mounted once and survive being dragged between grids.
-`<GridStackItem>` uses Vue's `<Teleport>` to move slot content into whichever
-`.grid-stack-item-content` element currently owns the widget — no destroy/remount.
+Widget components are mounted once and survive being dragged between grids (and sub-grids), keeping
+their state: like Angular, the `<GridStack>` that created a widget keeps rendering it while GS moves its
+element, so there is no destroy/remount. `useGridStack()` inside a widget refers to that `<GridStack>`
+(its `removeWidget()` removes from the grid the item is in now). If that `<GridStack>` unmounts, its widgets
+living in another grid are handed over to it (re-created once).
 
 ---
 

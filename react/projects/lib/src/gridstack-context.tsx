@@ -1,10 +1,13 @@
 import { createContext, useContext } from "react";
 import type { GridStack } from "gridstack";
+import type { GridStackNode } from "./types";
 
 export interface GridStackContextValue {
   grid: GridStack | null;
   /** Bumped after GS-driven structural changes (add/remove) so portal containers re-sync. */
   layoutVersion: number;
+  /** @internal — live node of an item this grid created, even after it was dragged to another grid or a sub-grid */
+  findNode: (id: string) => GridStackNode | undefined;
   /** @internal — used by `useWidgetSerializer` via `<GridStackItem>` */
   registerWidgetSerializer: (
     id: string,

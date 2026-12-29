@@ -52,6 +52,7 @@ Join us on Slack: [https://gridstackjs.slack.com](https://join.slack.com/t/grids
   - [Migrating to v12](#migrating-to-v12)
   - [Migrating to v13](#migrating-to-v13)
   - [Migrating to v14](#migrating-to-v14)
+  - [Migrating to v14.2](#migrating-to-v142)
 - [jQuery Application](#jquery-application)
 - [Changes](#changes)
 - [Usage Trend](#usage-trend)
@@ -560,6 +561,20 @@ GridStack.init({mode: 'float'}); // 14.0
 grid.float(true); grid.getFloat();      // 13.x
 grid.mode('float'); grid.getMode();     // 14.0
 ```
+
+## Migrating to v14.2
+
+No change in the base library or Angular. **Possible breaking changes: React and Vue wrappers only**
+
+* break: [#3474](https://github.com/gridstack/gridstack.js/issues/3474) GridStack owns the layout: `options.children` is only the **initial** layout. Changing `children` through the
+`options` prop after init (ex: passing back a saved layout) no longer reloads the grid - call `grid.load()` instead. Other `options` changes now only send the keys that changed to `updateOptions()`.
+```ts
+setOptions({...options, children: layout}); // 14.1: reloaded the grid
+grid.load(layout);                          // 14.2 (grid from useGridStack())
+```
+* break: dragging a widget to another grid (or sub-grid) no longer unmounts and re-creates its component, so its state is kept. Like Angular, it stays in the React/Vue tree of
+the grid that created it: inside it `useGridStack()` (`grid`, `save()`, `addWidget()`) and your app context providers are still the source grid's. `removeWidget()` and `grid.update()` act on the grid the widget is in now.
+* break: the exported `GridStackHostApi` and `GridStackContextValue` types have new required members (`registerItem`, `findNode`). This only matters if you implement them yourself (ex: a context mock in tests).
 
 # jQuery Application
 

@@ -338,6 +338,107 @@ describe("GridStack React wrapper", () => {
     expect(document.querySelector('[data-testid="h"]')?.textContent).toBe("5");
   });
 
+  describe("dragging between grids keeps the widget content (reparent, no re-create)", () => {
+    // each instance gets a new name, so a re-create shows in the log
+    let seq = 0;
+    let log: string[] = [];
+    let api: ReturnType<typeof useGridStack> | undefined;
+    function W() {
+      const [s] = useState(() => `w${++seq}`);
+      const { node } = useGridStackItem();
+      api = useGridStack();
+      useWidgetSerializer({ serialize: () => ({ s }) });
+      useEffect(() => {
+        log.push(`mount ${s}`);
+        return () => { log.push(`unmount ${s}`); };
+      }, [s]);
+      return <span data-testid="w">{`${s}:${node?.h}`}</span>;
+    }
+    const opts = { column: 12, cellHeight: 50, margin: 0, acceptWidgets: true };
+    const optsA = { ...opts, children: [{ id: "x", x: 0, y: 0, w: 2, h: 1, component: "W" }] };
+    const optsB = { ...opts, children: [] };
+    const renderGrids = (a = true, b = true) => root.render(<>
+      {a && <GridStack key="A" options={optsA} components={{ W }} />}
+      {b && <GridStack key="B" options={optsB} components={{ W }} />}
+    </>);
+    const text = () => document.querySelector('[data-testid="w"]')?.textContent;
+
+    /** render grids A (with widget x) and B, then drop x into B */
+    async function dropAtoB() {
+      await act(async () => { root.render(<></>); }); // fresh grids
+      await act(flush);
+      seq = 0; log = [];
+      await act(async () => { renderGrids(); });
+      await act(flush);
+      const [elA, elB] = Array.from(container.querySelectorAll(".grid-stack")) as GridHTMLElement[];
+      const [A, B] = [elA.gridstack!, elB.gridstack!];
+      const itemEl = elA.querySelector(".grid-stack-item") as GridItemHTMLElement;
+      await act(async () => { simulateCrossGridDrop(A, B, itemEl); });
+      await act(flush);
+      return { A, B, elA, elB, itemEl };
+    }
+
+    it("keeps the same instance, follows changes in the new grid, saves and comes back", async () => {
+      const { A, B, elA, elB, itemEl } = await dropAtoB();
+      expect(elB.contains(itemEl)).toBe(true);
+      expect(log).toEqual(["mount w1"]);
+      expect(text()).toBe("w1:1");
+
+      // a change in B (ex: resize) re-renders the widget, even though A's <GridStack> renders it
+      const t = B as unknown as { _triggerChangeEvent(): unknown };
+      await act(async () => {
+        const n = itemEl.gridstackNode!;
+        n.h = 3;
+        n._dirty = true;
+        t._triggerChangeEvent();
+      });
+      await act(flush);
+      expect(text()).toBe("w1:3");
+
+      // B's save() still gets the widget serializer data
+      expect((B.save(false) as GridStackWidget[])[0].props).toEqual({ s: "w1" });
+
+      // and back to A
+      await act(async () => { simulateCrossGridDrop(B, A, itemEl); });
+      await act(flush);
+      expect(elA.contains(itemEl)).toBe(true);
+      expect(log).toEqual(["mount w1"]);
+    });
+
+    it("removing it from the new grid removes its content (also through useGridStack())", async () => {
+      let { B, itemEl } = await dropAtoB();
+      await act(async () => { B.removeWidget(itemEl); });
+      await act(flush);
+      expect(log).toEqual(["mount w1", "unmount w1"]);
+      expect(text()).toBeUndefined();
+
+      ({ B, itemEl } = await dropAtoB());
+      await act(async () => { api!.removeWidget(itemEl); }); // A's api, item now in B
+      await act(flush);
+      expect(B.engine.nodes.length).toBe(0);
+      expect(log).toEqual(["mount w1", "unmount w1"]);
+    });
+
+    it("unmounting the grid it came from hands it to the new grid", async () => {
+      const { B, elB, itemEl } = await dropAtoB();
+      await act(async () => { renderGrids(false, true); });
+      await act(flush);
+      // A's React tree is gone, so it is re-created once, in B
+      expect(log).toEqual(["mount w1", "unmount w1", "mount w2"]);
+      expect(elB.contains(itemEl)).toBe(true);
+      expect(text()).toBe("w2:1");
+      expect((B.save(false) as GridStackWidget[])[0].props).toEqual({ s: "w2" });
+    });
+
+    it("unmounting the grid it was dragged to removes its content", async () => {
+      await dropAtoB();
+      await act(async () => { renderGrids(true, false); });
+      await act(flush);
+      expect(log).toEqual(["mount w1", "unmount w1"]);
+      expect(text()).toBeUndefined();
+    });
+  });
+
   it("#3459 keeps item content mounted when change fires while node.el is the drag placeholder", async () => {
     let mounts = 0;
     function Probe() {
@@ -449,7 +550,7 @@ describe("GridStack React wrapper", () => {
       const itemEl = elA.querySelector(".grid-stack-item") as GridItemHTMLElement;
       await act(async () => { simulateCrossGridDrop(elA.gridstack!, elB.gridstack!, itemEl); });
       await act(flush);
-      const dropped = mounts; // TODO: the drop itself re-mounts today (portal ownership moves to the other <GridStack>)
+      expect(mounts).toBe(1); // the drop reparents, doesn't re-create
 
       await act(async () => { renderTwo("v2"); });
       await act(flush);
@@ -457,7 +558,7 @@ describe("GridStack React wrapper", () => {
       expect(elA.gridstack!.engine.nodes.length).toBe(0);
       expect(elB.gridstack!.engine.nodes.length).toBe(1);
       expect(mounted()).toBe(1);
-      expect(mounts).toBe(dropped);
+      expect(mounts).toBe(1);
     });
 
     it("keeps a widget dragged into a sub-grid (content not re-created)", async () => {

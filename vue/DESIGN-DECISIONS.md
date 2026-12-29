@@ -35,8 +35,12 @@ Vue's built-in `<Teleport>` component is used to render widget content into the
 of `createPortal` in React. It means widget components are always in the Vue component tree (with
 full `inject`/`provide` ancestry), and their DOM output appears inside the GS-managed element.
 
-Cross-grid drag-and-drop works without destroying widget subtrees because `<GridStackItem>` stays
-mounted (teleporting to whichever `.grid-stack-item-content` element currently owns the widget).
+Cross-grid drag-and-drop works without destroying widget subtrees: like Angular, the `<GridStack>` that
+created a widget keeps rendering it wherever GS moves its element (another grid, a sub-grid). GS reparents
+the element, and the `.grid-stack-item-content` node the `<Teleport>` targets moves with it, so nothing is
+re-created. The host looks its widgets up by element (`findNode()`), the grid a widget is dragged to tells
+the owner to re-render it on `added`/`change`/`removed`, and on unmount an owner hands its widgets living
+elsewhere to that grid's `<GridStack>` (re-created once there, as its own Vue tree is going away).
 
 ---
 

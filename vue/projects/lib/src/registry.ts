@@ -72,6 +72,7 @@ export function gsCreateVueComponents(
     const id = w.id
     if (id) {
       el._gridItemRef = { id, gridComp: gridHost }
+      gridHost.registerItem(id, el)
       if (w.component) gridHost.registerSyntheticItemId(id)
     }
     if (w.content) {

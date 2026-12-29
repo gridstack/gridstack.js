@@ -47,6 +47,18 @@ function optionsSignatures(o: GridStackOptions): Record<string, string> {
   return sigs
 }
 
+/** the <GridStack> host showing an item element now (the outermost grid it is in, sub-grids report to it) */
+function hostOf(el: GridItemHTMLElement): GridStackHostApi | undefined {
+  let g = el.gridstackNode?.grid
+  while (g?.parentGridNode?.grid) g = g.parentGridNode.grid
+  return (g?.el as GridHTMLElement | undefined)?._gridComp
+}
+
+/** all nodes in a grid, including sub-grids */
+function allNodes(g: GridStack): GridStackNode[] {
+  return g.engine.nodes.flatMap((n) => [n as GridStackNode, ...(n.subGrid ? allNodes(n.subGrid) : [])])
+}
+
 /**
  * `<GridStack>` — root component.
  *
@@ -115,6 +127,10 @@ export const GridStackComponent = defineComponent({
     // within the same microtask (cross-grid DnD: GS fires remove before add).
     const pendingRemoval = new Set<string>()
 
+    // Item elements we created, by id. Like Angular, we keep rendering their content wherever GS moves them
+    // (another grid, a sub-grid), so dragging between grids reparents the DOM instead of re-creating the content.
+    const itemEls = new Map<string, GridItemHTMLElement>()
+
     const serializersRef = new Map<string, () => Record<string, unknown> | undefined>()
     const deserializersRef = new Map<string, (data: Record<string, unknown>) => void>()
 
@@ -137,7 +153,19 @@ export const GridStackComponent = defineComponent({
         syntheticIds.value = next
         serializersRef.delete(id)
         deserializersRef.delete(id)
+        itemEls.delete(id)
       })
+    }
+
+    function registerItem(id: string, el: GridItemHTMLElement) {
+      itemEls.set(id, el)
+    }
+
+    /** live node of an item we created, wherever it is now (its element knows) */
+    function findNode(id: string): GridStackNode | undefined {
+      const node = itemEls.get(id)?.gridstackNode
+      if (node) return node as GridStackNode
+      return grid ? Utils.findInGrid(grid, id, true) as GridStackNode | undefined : undefined
     }
 
     function requestUpdate() {
@@ -167,6 +195,7 @@ export const GridStackComponent = defineComponent({
     }
 
     const hostApi: GridStackHostApi = {
+      registerItem,
       registerSyntheticItemId,
       unregisterSyntheticItemId,
       requestUpdate,
@@ -211,6 +240,21 @@ export const GridStackComponent = defineComponent({
 
     onBeforeUnmount(() => {
       unhookEvents()
+      // widgets we created that now live in another <GridStack>: hand them over so they keep showing (re-created there)
+      itemEls.forEach((itemEl, id) => {
+        const host = hostOf(itemEl)
+        if (!host || host === hostApi) return
+        itemEls.delete(id)
+        itemEl._gridItemRef = { id, gridComp: host }
+        itemEl.querySelectorAll<GridHTMLElement>('.grid-stack').forEach((sub) => { sub._gridComp = host })
+        host.registerItem(id, itemEl)
+        if ((itemEl.gridstackNode as GridStackNode | undefined)?.component) host.registerSyntheticItemId(id)
+      })
+      // widgets another <GridStack> created that live in our grid: it can stop rendering them
+      if (grid) allNodes(grid).forEach((n) => {
+        const r = (n.el as GridItemHTMLElement | undefined)?._gridItemRef
+        if (r && r.gridComp !== hostApi) r.gridComp.unregisterSyntheticItemId(r.id)
+      })
       if (rootEl) delete rootEl._gridComp
       grid?.destroy(false)
       grid = null
@@ -234,25 +278,24 @@ export const GridStackComponent = defineComponent({
       },
     )
 
+    // Cross-grid DnD: GS reuses the item element, and the <GridStack> that created it keeps rendering its
+    // content (no re-create). Let that one re-read the node when it changes in our grid.
+    function updateOwners(nodes: GridStackNode[]) {
+      const owners = new Set<GridStackHostApi>()
+      nodes.forEach((n) => {
+        const owner = (n.el as GridItemHTMLElement | undefined)?._gridItemRef?.gridComp
+        if (owner && owner !== hostApi) owners.add(owner)
+      })
+      owners.forEach((owner) => owner.requestUpdate())
+    }
+
     function hookEvents() {
       if (!grid) return
 
       grid.on('added', ((e: Event, nodes: Parameters<GridStackNodesHandler>[1]) => {
         layoutVersion.value++
         isEmpty.value = false
-        // Cross-grid DnD: GS reuses the existing item element (no addRemoveCB call), so
-        // `_gridItemRef.gridComp` still points at the source grid. Transfer teleport
-        // ownership to this grid or the Vue subtree gets unmounted (item content vanishes).
-        nodes.forEach((node) => {
-          const n = node as GridStackNode
-          const el = n.el as GridItemHTMLElement | undefined
-          const ref = el?._gridItemRef
-          if (n.component && ref && ref.gridComp !== hostApi) {
-            ref.gridComp.unregisterSyntheticItemId(ref.id)
-            hostApi.registerSyntheticItemId(ref.id)
-            el._gridItemRef = { id: ref.id, gridComp: hostApi }
-          }
-        })
+        updateOwners(nodes)
         emit('added', e, nodes)
       }) as GridStackNodesHandler)
 
@@ -262,12 +305,14 @@ export const GridStackComponent = defineComponent({
       // drag/resize did not, so resizing an item never reached Vue (#2974).
       grid.on('change', ((e: Event, nodes: Parameters<GridStackNodesHandler>[1]) => {
         layoutVersion.value++
+        updateOwners(nodes)
         emit('change', e, nodes)
       }) as GridStackNodesHandler)
 
       grid.on('removed', ((e: Event, nodes: Parameters<GridStackNodesHandler>[1]) => {
         layoutVersion.value++
         isEmpty.value = !grid!.engine.nodes.length
+        updateOwners(nodes)
         emit('removed', e, nodes)
       }) as GridStackNodesHandler)
 
@@ -311,6 +356,7 @@ export const GridStackComponent = defineComponent({
     provide(GS_CONTEXT_KEY, {
       get grid() { return grid },
       layoutVersion,
+      findNode,
       registerWidgetSerializer,
     })
 
@@ -319,7 +365,7 @@ export const GridStackComponent = defineComponent({
       const synItems: ReturnType<typeof h>[] = []
       if (gridReady.value && grid && syntheticIds.value.size > 0) {
         for (const synId of syntheticIds.value) {
-          const node = Utils.findInGrid(grid, synId, true) as GridStackWidget | undefined
+          const node = findNode(synId) as GridStackWidget | undefined
           if (!node?.component) continue
           const Comp = props.components[node.component]
           if (!Comp) continue

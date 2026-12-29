@@ -63,7 +63,8 @@ const BREAKPOINTS = [
   { c: 8, w: 1100 },
 ]
 
-function baseOptions(): GridStackOptions {
+/** both grids share the same options, only their widgets differ */
+function baseOptions(children: GridStackWidget[]): GridStackOptions {
   return {
     acceptWidgets: true,
     columnOpts: {
@@ -74,6 +75,7 @@ function baseOptions(): GridStackOptions {
     },
     margin: 8,
     cellHeight: CELL_HEIGHT,
+    minRow: 4, // keep a drop area, even when empty
     subGridOpts: {
       acceptWidgets: true,
       columnOpts: {
@@ -84,35 +86,40 @@ function baseOptions(): GridStackOptions {
       minRow: 2,
       cellHeight: CELL_HEIGHT,
     },
-    children: [
-      { id: 'item1', h: 2, w: 2, x: 0, y: 0, component: 'Text', props: { content: 'Item 1' } },
-      { id: 'item2', h: 2, w: 2, x: 2, y: 0, component: 'Text', props: { content: 'Item 2' } },
-      { id: 'item3', h: 2, w: 2, x: 4, y: 0, component: 'Text', props: { content: 'Item 3' } },
-      {
-        id: 'sub-grid-1',
-        h: 5,
-        sizeToContent: true,
-        subGridOpts: {
-          acceptWidgets: true,
-          cellHeight: CELL_HEIGHT,
-          column: 'auto',
-          minRow: 2,
-          margin: 8,
-          children: [
-            { id: 'sub-item1', h: 2, w: 4, x: 0, y: 0, component: 'Text', props: { content: 'Sub-item 1' } },
-            { id: 'sub-item2', h: 2, w: 4, x: 4, y: 0, component: 'Text', props: { content: 'Sub-item 2' } },
-          ],
-        },
-        w: 12,
-        x: 0,
-        y: 2,
-      },
-    ],
+    children,
     lazyLoad: true,
   }
 }
 
-const gridOptions = baseOptions()
+const gridOptions1 = baseOptions([
+  { id: 'item1', h: 2, w: 2, x: 0, y: 0, component: 'Text', props: { content: 'Item 1' } },
+  { id: 'item2', h: 2, w: 2, x: 2, y: 0, component: 'Counter', props: { label: 'Counter 1' } },
+  { id: 'item3', h: 2, w: 2, x: 4, y: 0, component: 'Text', props: { content: 'Item 3' } },
+  {
+    id: 'sub-grid-1',
+    h: 5,
+    sizeToContent: true,
+    subGridOpts: {
+      acceptWidgets: true,
+      cellHeight: CELL_HEIGHT,
+      column: 'auto',
+      minRow: 2,
+      margin: 8,
+      children: [
+        { id: 'sub-item1', h: 2, w: 4, x: 0, y: 0, component: 'Text', props: { content: 'Sub-item 1' } },
+        { id: 'sub-item2', h: 2, w: 4, x: 4, y: 0, component: 'Counter', props: { label: 'Sub counter' } },
+      ],
+    },
+    w: 12,
+    x: 0,
+    y: 2,
+  },
+])
+
+const gridOptions2 = baseOptions([
+  { id: 'item4', h: 2, w: 2, x: 0, y: 0, component: 'Counter', props: { label: 'Counter 2' } },
+  { id: 'item5', h: 2, w: 2, x: 2, y: 0, component: 'Text', props: { content: 'Item 5' } },
+])
 
 // ---------------------------------------------------------------------------
 // Toolbar (uses useGridStack composable)
@@ -235,7 +242,7 @@ const GridPanel = defineComponent({
     const savedJson = ref<string | null>(null)
 
     return () =>
-      h('section', { style: 'margin-bottom: 2rem' }, [
+      h('section', { class: 'demo-panel' }, [
         h('h3', props.title),
         h(GridStack, { options: props.options, components: COMPONENTS }, {
           default: () => [
@@ -254,13 +261,13 @@ const GridPanel = defineComponent({
 <template>
   <div>
     <p>
-      Layout uses JSON <code>options.children</code> plus a <code>components</code> map. The
-      nested subgrid has several child tiles. Use the toolbar for
-      <strong>save / restore</strong>.
+      Layout uses JSON <code>options.children</code> plus a <code>components</code> map. Use the
+      toolbars for <strong>save / restore</strong>. Drag widgets between the two grids and in/out of
+      the nested subgrid: click a counter first, its count is kept (the content is moved, not re-created).
     </p>
-    <GridPanel
-      title="Grid with nested subgrid (multiple children)"
-      :options="gridOptions"
-    />
+    <div class="demo-grids">
+      <GridPanel title="Grid 1 (with nested subgrid)" :options="gridOptions1" />
+      <GridPanel title="Grid 2" :options="gridOptions2" />
+    </div>
   </div>
 </template>

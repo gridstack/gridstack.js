@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useRef } from "react";
 import { Utils } from "gridstack";
-import type { GridStackElement, GridStackNode } from "gridstack";
+import type { GridItemHTMLElement, GridStackElement, GridStackNode } from "gridstack";
 import { GridStackContext } from "./gridstack-context";
 import { GridStackWidgetContext } from "./gridstack-widget-context";
 import type { GridStackWidget } from "./types";
@@ -43,11 +43,13 @@ export function useGridStack() {
       layoutVersion,
       registerWidgetSerializer,
       addWidget: (w: GridStackWidget) => grid?.addWidget(w),
+      // remove from the grid the item is in now (it may have been dragged to another grid or a sub-grid)
       removeWidget: (
         el: GridStackElement,
         removeDOM?: boolean,
         triggerEvent?: boolean
-      ) => grid?.removeWidget(el, removeDOM, triggerEvent),
+      ) => Utils.getElements(el).forEach((e) =>
+        ((e as GridItemHTMLElement).gridstackNode?.grid ?? grid)?.removeWidget(e, removeDOM, triggerEvent)),
       removeAll: (removeDOM = true) => grid?.removeAll(removeDOM),
       save: (saveContent = true, saveGridOpt = false) =>
         grid?.save(saveContent, saveGridOpt),
@@ -70,11 +72,11 @@ export function useGridStackItem(): UseGridStackItemResult {
   if (!ctx) {
     throw new Error("useGridStackItem must be used within <GridStack>");
   }
-  const { grid, layoutVersion } = ctx;
-  // Use recursive search so items dragged to sub-grids are still found.
+  const { findNode, layoutVersion } = ctx;
+  // found by its element, so items dragged to another grid or a sub-grid are still found
   const node = useMemo(
-    () => (grid ? Utils.findInGrid(grid, wctx.id, true) : undefined),
-    [grid, wctx.id, layoutVersion]
+    () => findNode(wctx.id),
+    [findNode, wctx.id, layoutVersion] // eslint-disable-line react-hooks/exhaustive-deps -- layoutVersion: re-read on GS changes
   );
   return { id: wctx.id, node };
 }
