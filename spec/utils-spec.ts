@@ -229,6 +229,18 @@ describe('gridstack utils', () => {
       z.first.setTime(0);
       expect(g.first.getTime()).toBe(5);
     });
+    it('should keep Map, Set and class instances', () => {
+      class Foo { x = 1; }
+      const foo = new Foo();
+      const g = {m: new Map([['a', 1]]), s: new Set([1, 2]), foo};
+      const z = Utils.cloneDeep(g);
+      expect(z.m instanceof Map && z.m.get('a')).toBe(1);
+      expect(z.s instanceof Set && z.s.has(2)).toBe(true);
+      expect(z.m).not.toBe(g.m);
+      expect(z.s).not.toBe(g.s);
+      expect(z.foo instanceof Foo).toBe(true);
+      expect(z.foo).toBe(foo);
+    });
   });
   describe('removeInternalAndSame', () => {
     it('should remove internal and same', () => {

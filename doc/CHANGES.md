@@ -154,6 +154,12 @@ Change log
 ## 14.2.0 (TBD)
 * fix: [#3474](https://github.com/gridstack/gridstack.js/issues/3474) React/Vue: an `options` prop change now only sends the keys that changed to `updateOptions()`, and never `children` again (initial layout only - GS owns it after, use `save()`/`load()`). See [Migrating to v14.2](https://github.com/gridstack/gridstack.js#migrating-to-v142)
 * fix: React/Vue: dragging a widget to another grid no longer re-creates its content (its state was lost) - like Angular, the grid that created it keeps rendering it while GS moves the element. See [Migrating to v14.2](https://github.com/gridstack/gridstack.js#migrating-to-v142)
+* fix: widget data (`Utils.clone()`/`cloneDeep()`) keeps a `Map`, `Set` and class instance (shared, not copied) instead of turning it into `{}`
+* thank you [loocnguyn](https://github.com/loocnguyn) for more fixes:
+  * [#3498](https://github.com/gridstack/gridstack.js/pull/3498) `save()` and nested grids keep the `margin` unit
+  * [#3513](https://github.com/gridstack/gridstack.js/pull/3513) a `Date` in widget data is kept (was turned into `{}`)
+  * [#3514](https://github.com/gridstack/gridstack.js/pull/3514) `load()` creates the nested grid of an existing item
+  * [#3515](https://github.com/gridstack/gridstack.js/pull/3515) `update()` applies `sizeToContent`
 
 ## 14.1.2 (2026-12-27)
 * fix: [#2718](https://github.com/gridstack/gridstack.js/issues/2718), [#2235](https://github.com/gridstack/gridstack.js/issues/2235) loading a layout at a smaller (breakpoint) column count scales it down like a column change would
