@@ -24,6 +24,7 @@
 
 <hr>
 <h2 id="multiple-grids" class="tsd-anchor-link">Multiple grids<a href="#multiple-grids" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2><p>Render several <code>&lt;GridStack&gt;</code> instances (e.g. with <code>acceptWidgets: true</code>) to drag between grids—same pattern as Angular.</p>
+<p>Widgets keep their React state when dragged between grids (and sub-grids): like Angular, the <code>&lt;GridStack&gt;</code> that created a widget keeps rendering it while GS moves its element, so there is no unmount/remount. <code>useGridStack()</code> inside a widget refers to that <code>&lt;GridStack&gt;</code> (its <code>removeWidget()</code> removes from the grid the item is in now). If that <code>&lt;GridStack&gt;</code> unmounts, its widgets living in another grid are handed over to it (re-created once).</p>
 <hr>
 <h2 id="nested-subgrids" class="tsd-anchor-link">Nested subgrids<a href="#nested-subgrids" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2><p>Use <code>subGridOpts.children</code> on a widget; nested grids use the same <code>components</code> map from the parent <code>&lt;GridStack&gt;</code>.</p>
 <hr>

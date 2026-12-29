@@ -80,9 +80,11 @@ const options: GridStackOptions = {
 </code><button type="button">Copy</button></pre>
 
 <hr>
-<h2 id="widget-reparenting-cross-grid-dnd" class="tsd-anchor-link">Widget reparenting (cross-grid DnD)<a href="#widget-reparenting-cross-grid-dnd" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2><p>Widget components are mounted once and survive being dragged between grids.
-<code>&lt;GridStackItem&gt;</code> uses Vue's <code>&lt;Teleport&gt;</code> to move slot content into whichever
-<code>.grid-stack-item-content</code> element currently owns the widget — no destroy/remount.</p>
+<h2 id="widget-reparenting-cross-grid-dnd" class="tsd-anchor-link">Widget reparenting (cross-grid DnD)<a href="#widget-reparenting-cross-grid-dnd" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2><p>Widget components are mounted once and survive being dragged between grids (and sub-grids), keeping
+their state: like Angular, the <code>&lt;GridStack&gt;</code> that created a widget keeps rendering it while GS moves its
+element, so there is no destroy/remount. <code>useGridStack()</code> inside a widget refers to that <code>&lt;GridStack&gt;</code>
+(its <code>removeWidget()</code> removes from the grid the item is in now). If that <code>&lt;GridStack&gt;</code> unmounts, its widgets
+living in another grid are handed over to it (re-created once).</p>
 <hr>
 <h2 id="development" class="tsd-anchor-link">Development<a href="#development" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2><pre><code class="sh"><span class="hl-5">cd</span><span class="hl-2"> </span><span class="hl-4">vue</span><br/><span class="hl-5">npm</span><span class="hl-2"> </span><span class="hl-4">install</span><br/><span class="hl-5">npm</span><span class="hl-2"> </span><span class="hl-4">run</span><span class="hl-2"> </span><span class="hl-4">dev</span><span class="hl-2">        </span><span class="hl-0"># Vite dev server (demo app)</span><br/><span class="hl-5">npm</span><span class="hl-2"> </span><span class="hl-4">run</span><span class="hl-2"> </span><span class="hl-4">build</span><span class="hl-2">      </span><span class="hl-0"># production build of the demo</span><br/><span class="hl-5">npm</span><span class="hl-2"> </span><span class="hl-4">run</span><span class="hl-2"> </span><span class="hl-4">build:lib</span><span class="hl-2">  </span><span class="hl-0"># compile the library to dist/vue/</span><br/><span class="hl-5">npm</span><span class="hl-2"> </span><span class="hl-4">run</span><span class="hl-2"> </span><span class="hl-4">test</span><span class="hl-2">       </span><span class="hl-0"># vitest</span>
 </code><button type="button">Copy</button></pre>
