@@ -9,6 +9,25 @@ describe('gridstack utils', () => {
     });
   });
 
+  describe('test getElements/getElement with ids that are not valid CSS selectors', () => {
+    afterEach(() => { document.body.innerHTML = ''; });
+
+    it('finds a plain id containing a colon or a dot', () => {
+      document.body.innerHTML = '<div id="widget:1"></div><div id="my.widget"></div>';
+      expect(Utils.getElements('widget:1').map(el => el.id)).toEqual(['widget:1']);
+      expect(Utils.getElements('my.widget').map(el => el.id)).toEqual(['my.widget']);
+      expect(Utils.getElement('widget:1')?.id).toEqual('widget:1');
+      expect(Utils.getElement('my.widget')?.id).toEqual('my.widget');
+    });
+
+    it('finds a gs-id containing a quote, and returns nothing for an empty selector', () => {
+      document.body.innerHTML = "<div gs-id='a&quot;b'></div>";
+      expect(Utils.getElements('a"b').length).toEqual(1);
+      expect(Utils.getElements('')).toEqual([]);
+      expect(Utils.getElement('')).toEqual(null);
+    });
+  });
+
   describe('test toBool', () => {
     it('should return booleans.', () => {
       expect(Utils.toBool(true)).toEqual(true);
