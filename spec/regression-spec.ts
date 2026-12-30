@@ -962,6 +962,201 @@ describe('regression >', () => {
     });
   });
 
+  describe('3306 a dropped item glides in from where it was let go of >', () => {
+    let host: HTMLElement;
+    const rect = (left: number, top: number, width = 100, height = 50) => ({left, top, width, height, right: left + width, bottom: top + height, x: left, y: top} as DOMRect);
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.spyOn(Utils, 'getValuesFromTransformedElement').mockReturnValue({xScale: 1, yScale: 1, xOffset: 0, yOffset: 0});
+      document.body.insertAdjacentHTML('afterbegin',
+        '<div id="gs-cont"><div class="grid-stack"><div class="grid-stack-item"><div class="grid-stack-item-content">x</div></div></div></div>');
+      host = document.querySelector('.grid-stack-item') as HTMLElement;
+      Object.defineProperty(host, 'offsetWidth', {value: 100, configurable: true});
+      Object.defineProperty(host, 'offsetHeight', {value: 50, configurable: true});
+    });
+    afterEach(() => {
+      delete DDManager.mouseHandled;
+      delete DDManager.dragElement;
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+      document.getElementById('gs-cont')?.remove();
+    });
+
+    /** drag the item, then let go of it at `from` (or Esc, or outside any grid) while it lands at `to` (what the grid does in its dragstop) */
+    const dragAndDrop = (from: DOMRect, to: DOMRect, duration = '0.3s, 0.3s, 0.3s, 0.3s, 0.3s', end: 'up' | 'esc' | 'outside' = 'up') => {
+      const handle = host.querySelector('.grid-stack-item-content') as HTMLElement;
+      const dd = DDElement.init(host as GridItemHTMLElement).setupDraggable({handle: '.grid-stack-item-content'}).ddDraggable!;
+      const down = new MouseEvent('mousedown', {button: 0, bubbles: true, clientX: 100, clientY: 100});
+      Object.defineProperty(down, 'target', {value: handle});
+      Object.defineProperty(down, 'currentTarget', {value: handle});
+      dd['_mouseDown'](down);
+      dd['_mouseMove'](new MouseEvent('mousemove', {clientX: 120, clientY: 120}));
+      expect(dd['dragging']).toBe(true);
+      vi.spyOn(host, 'getBoundingClientRect').mockReturnValueOnce(from).mockReturnValue(to);
+      const computed = window.getComputedStyle;
+      vi.spyOn(window, 'getComputedStyle').mockImplementation((e, p) => e === host ? {transitionDuration: duration} as CSSStyleDeclaration : computed(e, p));
+      if (end === 'outside') (host as GridItemHTMLElement).gridstackNode = {_temporaryRemoved: true}; // what the grid _leave() does
+      if (end === 'esc') dd['_keyEvent'](new KeyboardEvent('keydown', {key: 'Escape'}));
+      else dd['_mouseUp'](new MouseEvent('mouseup'));
+      return dd;
+    };
+
+    it('shows it where it was let go of, then animates it to where it landed', () => {
+      dragAndDrop(rect(300, 200), rect(0, 50));
+      expect(host.style.transform).toBe('translate(300px, 150px)'); // still where the mouse let go
+      expect(host.classList.contains('ui-draggable-dropping')).toBe(true); // above the others
+      // 'fixed' where it landed so a scrolling grid parent doesn't clip it while outside
+      expect(host.style.position).toBe('fixed');
+      expect([host.style.left, host.style.top, host.style.width, host.style.height]).toEqual(['0px', '50px', '100px', '50px']);
+
+      vi.advanceTimersByTime(50); // drag styles are gone
+      expect(host.style.transition).toBe('transform 100ms');
+      expect(host.style.transform).toBe('');
+
+      vi.advanceTimersByTime(100);
+      expect(host.style.transition).toBe(''); // back to the grid CSS transitions
+      expect(host.classList.contains('ui-draggable-dropping')).toBe(false);
+      expect([host.style.position, host.style.left, host.style.top, host.style.width, host.style.height]).toEqual(['', '', '', '', '']);
+    });
+
+    it('glides twice as long going back to where it started on Esc', () => {
+      dragAndDrop(rect(300, 200), rect(0, 50), undefined, 'esc');
+      vi.advanceTimersByTime(50);
+      expect(host.style.transition).toBe('transform 200ms');
+      vi.advanceTimersByTime(200);
+      expect(host.classList.contains('ui-draggable-dropping')).toBe(false);
+    });
+
+    it('glides twice as long going back to where it started when let go outside any grid', () => {
+      dragAndDrop(rect(300, 200), rect(0, 50), undefined, 'outside');
+      vi.advanceTimersByTime(50);
+      expect(host.style.transition).toBe('transform 200ms');
+    });
+
+    it('is no slower than the grid animation', () => {
+      dragAndDrop(rect(300, 200), rect(0, 50), '50ms, 0.04s');
+      vi.advanceTimersByTime(50);
+      expect(host.style.transition).toBe('transform 50ms');
+    });
+
+    it('keeps where the grid moved it meanwhile', () => {
+      dragAndDrop(rect(300, 200), rect(0, 50));
+      vi.advanceTimersByTime(80); // mid glide
+      host.style.top = 'calc(2 * var(--gs-cell-height))';
+      vi.advanceTimersByTime(200);
+      expect(host.style.position).toBe('');
+      expect(host.style.top).toBe('calc(2 * var(--gs-cell-height))');
+      expect(host.style.left).toBe('');
+    });
+
+    it('converts to the item px when a parent is scaled', () => {
+      dragAndDrop(rect(300, 200, 50, 25), rect(0, 50, 50, 25)); // shown at half its 100x50 size
+      expect(host.style.transform).toBe('translate(600px, 300px)');
+    });
+
+    it('lands right away when the grid does not animate', () => {
+      dragAndDrop(rect(300, 200), rect(0, 50), '0s');
+      expect(host.style.transform).not.toBe('');
+      vi.advanceTimersByTime(50);
+      expect(host.style.transform).toBe('');
+      expect(host.style.transition).toBe('');
+      expect(host.classList.contains('ui-draggable-dropping')).toBe(false);
+    });
+
+    it('does nothing when it lands where it was let go of', () => {
+      dragAndDrop(rect(0, 50), rect(0, 50));
+      expect(host.style.transform).toBe('');
+      expect(host.classList.contains('ui-draggable-dropping')).toBe(false);
+    });
+
+    it('lands it right away when dragged again while gliding in, so the next drag does not keep our styles', () => {
+      const dd = dragAndDrop(rect(300, 200), rect(0, 50));
+      vi.advanceTimersByTime(80); // mid glide
+      expect(host.style.transition).toBe('transform 100ms');
+
+      const handle = host.querySelector('.grid-stack-item-content') as HTMLElement;
+      const down = new MouseEvent('mousedown', {button: 0, bubbles: true, clientX: 100, clientY: 100});
+      Object.defineProperty(down, 'target', {value: handle});
+      Object.defineProperty(down, 'currentTarget', {value: handle});
+      vi.mocked(host.getBoundingClientRect).mockReturnValue(rect(0, 50));
+      delete DDManager.mouseHandled;
+      dd['_mouseDown'](down);
+      dd['_mouseMove'](new MouseEvent('mousemove', {clientX: 120, clientY: 120}));
+      expect(dd['dragging']).toBe(true);
+      expect(host.classList.contains('ui-draggable-dropping')).toBe(false);
+      dd['_mouseUp'](new MouseEvent('mouseup')); // lands where it was let go of: no glide
+      vi.advanceTimersByTime(1000);
+      expect(host.style.transform).toBe('');
+      expect(host.style.transition).toBe(''); // not stuck on our 'transform 100ms'
+      expect(host.style.position).toBe('');
+    });
+  });
+
+  describe('3306 #3021 let go outside any grid goes back to where it started, like Esc >', () => {
+    afterEach(() => {
+      delete DDManager.mouseHandled;
+      delete DDManager.dragElement;
+      vi.useRealTimers();
+      document.getElementById('gs-cont')?.remove();
+    });
+
+    it('puts it and the item it pushed back', () => {
+      vi.useFakeTimers();
+      document.body.insertAdjacentHTML('afterbegin', '<div id="gs-cont"><div class="grid-stack"></div></div>');
+      const grid = GridStack.init({float: true, cellHeight: 50, children: [{id: 'a', x: 0, y: 0, w: 2}, {id: 'b', x: 2, y: 0, w: 2}]});
+      const [a, b] = grid.engine.nodes;
+      const el = a.el as GridItemHTMLElement;
+      const dd = el.ddElement!.ddDraggable!;
+      const handle = el.querySelector('.grid-stack-item-content') as HTMLElement;
+      const down = new MouseEvent('mousedown', {button: 0, bubbles: true, clientX: 10, clientY: 10});
+      Object.defineProperty(down, 'target', {value: handle});
+      Object.defineProperty(down, 'currentTarget', {value: handle});
+      dd['_mouseDown'](down);
+      dd['_mouseMove'](new MouseEvent('mousemove', {clientX: 40, clientY: 40}));
+      expect(dd['dragging']).toBe(true);
+
+      b.y = 1; a.x = 2; // a took b's spot while dragged, pushing it down
+      grid['_leave'](el); // dragged out of the grid
+      dd['_mouseUp'](new MouseEvent('mouseup')); // let go outside
+
+      expect([a.x, a.y, b.x, b.y]).toEqual([0, 0, 2, 0]); // was left at x:2 (overlapping b once it moved back #3021)
+      expect(grid.engine.nodes).toContain(a);
+      expect(el.getAttribute('gs-x')).toBe('0');
+      grid.destroy();
+    });
+  });
+
+  describe('R to rotate while dragging >', () => {
+    afterEach(() => {
+      delete DDManager.mouseHandled;
+      delete DDManager.dragElement;
+      document.getElementById('gs-cont')?.remove();
+    });
+
+    it('keeps the grid animating after', () => {
+      document.body.insertAdjacentHTML('afterbegin', '<div id="gs-cont"><div class="grid-stack"></div></div>');
+      const grid = GridStack.init({cellHeight: 50, children: [{id: 'a', w: 2}]});
+      const [a] = grid.engine.nodes;
+      const el = a.el as GridItemHTMLElement;
+      const dd = el.ddElement!.ddDraggable!;
+      const handle = el.querySelector('.grid-stack-item-content') as HTMLElement;
+      const down = new MouseEvent('mousedown', {button: 0, bubbles: true, clientX: 10, clientY: 10});
+      Object.defineProperty(down, 'target', {value: handle});
+      Object.defineProperty(down, 'currentTarget', {value: handle});
+      dd['_mouseDown'](down);
+      dd['_mouseMove'](new MouseEvent('mousemove', {clientX: 40, clientY: 40}));
+      expect(grid.opts.animate).toBe(true);
+
+      dd['_keyEvent'](new KeyboardEvent('keydown', {key: 'r'}));
+      expect([a.w, a.h]).toEqual([1, 2]);
+      dd['_mouseUp'](new MouseEvent('mouseup'));
+      expect(grid.opts.animate).toBe(true); // was turned off for good, so no more grid (or drop glide #3306) animation
+      expect(grid.el.classList.contains('grid-stack-animate')).toBe(true);
+      grid.destroy();
+    });
+  });
+
   describe('2728 drag + page scroll under a css transform >', () => {
     let host: HTMLElement;
     // jsdom has no layout, so the real probe measures 0x0 -> scale Infinity. Feed it a

@@ -189,6 +189,11 @@
    }
  }
 
+ // dropped item gliding in from where it was let go of: keep it above the others until it lands
+ .ui-draggable-dropping {
+   z-index: 10000;
+ }
+
  .grid-stack-animate,
  .grid-stack-animate .grid-stack-item {
    transition: left $animation_speed, right $animation_speed, top $animation_speed, height $animation_speed, width $animation_speed;
