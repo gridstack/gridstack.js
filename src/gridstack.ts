@@ -1545,6 +1545,7 @@ export class GridStack {
         el.remove(); // in batch mode engine.removeNode doesn't call back to remove DOM
       }
     });
+    this._updateResizeEvent(); // stop tracking our width if no sizeToContent is left
     if (triggerEvent) {
       this._triggerRemoveEvent();
       this._triggerChangeEvent();
@@ -1568,6 +1569,7 @@ export class GridStack {
       if (removeDOM) n.el!.remove(); // in batch mode engine.removeAll doesn't call back to remove DOM
     });
     this.engine.removeAll(removeDOM, triggerEvent);
+    this._updateResizeEvent(); // stop tracking our width if no sizeToContent is left
     if (triggerEvent) this._triggerRemoveEvent();
     return this;
   }
@@ -1701,7 +1703,7 @@ export class GridStack {
       const keys = ['x', 'y', 'w', 'h'];
       let m: GridStackWidget | undefined;
       const wasSizeToContent = Utils.shouldSizeToContent(n);
-      let updateSizeToContent = 'sizeToContent' in w && w.sizeToContent !== n.sizeToContent;
+      let checkSizeToContent = 'sizeToContent' in w && w.sizeToContent !== n.sizeToContent;
       const wRec = w as Record<string, unknown>;
       const nRec = n as Record<string, unknown>;
       if (keys.some(k => wRec[k] !== undefined && wRec[k] !== nRec[k])) {
@@ -1723,7 +1725,7 @@ export class GridStack {
         if (itemContent && itemContent.textContent !== w.content) {
           n.content = w.content;
           GridStack.renderCB!(itemContent, w);
-          updateSizeToContent = true;
+          checkSizeToContent = true;
           // restore any sub-grid back
           if (n.subGrid?.el) {
             itemContent.appendChild(n.subGrid.el);
@@ -1744,7 +1746,7 @@ export class GridStack {
         }
       }
       Utils.sanitizeMinMax(n);
-      updateSizeToContent &&= wasSizeToContent || Utils.shouldSizeToContent(n);
+      checkSizeToContent &&= wasSizeToContent || Utils.shouldSizeToContent(n);
 
       // finally move the widget and update attr
       const widthChanged = (m?.w !== undefined && m.w !== n.w);
@@ -1763,8 +1765,8 @@ export class GridStack {
         this._writeAttr(el, n);
       }
       // check the size once, even if both the width and content changed
-      if (updateSizeToContent) this._initSizeToContent(n);
-      if (updateSizeToContent || (m && !(widthChanged && n.subGrid))) {
+      if (checkSizeToContent) this._initSizeToContent(n, wasSizeToContent);
+      if (checkSizeToContent || (m && !(widthChanged && n.subGrid))) {
         this.resizeToContentCheck(widthChanged, n);
       }
       if (ddChanged) {
@@ -2253,6 +2255,9 @@ export class GridStack {
    */
   public onResize(clientWidth = this.el?.clientWidth, clientHeight = this.el?.clientHeight): GridStack {
     if (!clientWidth) return this; // return if we're gone or no size yet (will get called again)
+    // always clear, even if nothing changed below (a re-attached observer calls us once on start), else the next real resize is skipped
+    const skipResizeToContent = this._skipInitialResize;
+    delete this._skipInitialResize;
     if (clientWidth === this.prevWidth && clientHeight === this.prevHeight) return this; // nothing changed
     if (clientWidth === this.prevWidth && !this._isFillCellHeight) return this; // only height changed, but we don't care
 
@@ -2282,19 +2287,18 @@ export class GridStack {
       if (n.subGrid) n.subGrid.onResize()
     });
 
-    if (!this._skipInitialResize) this.resizeToContentCheck(columnChanged); // wait for anim of column changed (DOM reflow before we can size correctly)
-    delete this._skipInitialResize;
+    if (!skipResizeToContent) this.resizeToContentCheck(columnChanged); // wait for anim of column changed (DOM reflow before we can size correctly)
 
     this.batchUpdate(false);
 
     return this;
   }
 
-  /** set the CSS class, and track the grid width if we size to content (which is returned) */
-  private _initSizeToContent(n: GridStackNode): boolean {
+  /** set the CSS class, and track the grid width if we size to content (which is returned), or stop if the last one turned it off */
+  private _initSizeToContent(n: GridStackNode, wasSizeToContent = false): boolean {
     const sizeToContent = Utils.shouldSizeToContent(n);
     n.el!.classList.toggle('size-to-content', sizeToContent);
-    if (sizeToContent) this._updateResizeEvent();
+    if (sizeToContent || wasSizeToContent) this._updateResizeEvent();
     return sizeToContent;
   }
 

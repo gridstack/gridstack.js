@@ -159,6 +159,7 @@ Change log
 * fix: [#3474](https://github.com/gridstack/gridstack.js/issues/3474) React/Vue: an `options` prop change now only sends the keys that changed to `updateOptions()`, and never `children` again (initial layout only - GS owns it after, use `save()`/`load()`). See [Migrating to v14.2](https://github.com/gridstack/gridstack.js#migrating-to-v142)
 * fix: React/Vue: dragging a widget to another grid no longer re-creates its content (its state was lost) - like Angular, the grid that created it keeps rendering it while GS moves the element. See [Migrating to v14.2](https://github.com/gridstack/gridstack.js#migrating-to-v142)
 * fix: widget data (`Utils.clone()`/`cloneDeep()`) keeps a `Map`, `Set` and class instance (shared, not copied) instead of turning it into `{}`
+* fix: the grid no longer keeps watching its width once the last `sizeToContent` widget is turned off (`update()`), removed or cleared (follow-up to [#3515](https://github.com/gridstack/gridstack.js/pull/3515))
 * thank you [loocnguyn](https://github.com/loocnguyn) for more fixes:
   * [#3498](https://github.com/gridstack/gridstack.js/pull/3498) `save()` and nested grids keep the `margin` unit
   * [#3513](https://github.com/gridstack/gridstack.js/pull/3513) a `Date` in widget data is kept (was turned into `{}`)
