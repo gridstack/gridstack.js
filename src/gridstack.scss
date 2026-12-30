@@ -118,6 +118,16 @@
      will-change: width, height;
    }
 
+   // shown on touch while waiting out the long-press delay (only when there is one): the item
+   // slowly 'presses in' over the delay, then wiggles (armed) once it's ready to move
+   &.ui-draggable-arming {
+     animation: gs-arming-press var(--gs-touch-delay, 300ms) ease-out forwards;
+   }
+
+   > .ui-resizable-handle.ui-resizable-arming {
+     animation: gs-arming-fade var(--gs-touch-delay, 300ms) ease-out forwards;
+   }
+
    // shown on touch once the long-press pause has been detected, signaling the item is now
    // ready to be picked up and dragged - see #2781
    &.ui-draggable-armed {
@@ -133,10 +143,34 @@
    }
  }
 
+ @media (prefers-reduced-motion: reduce) {
+   .grid-stack-item.ui-draggable-arming,
+   .grid-stack-item.ui-draggable-armed,
+   .grid-stack-item > .ui-resizable-handle.ui-resizable-arming,
+   .grid-stack-item > .ui-resizable-handle.ui-resizable-armed {
+     animation: none;
+   }
+ }
+
+ // desktop mouse: open hand while pressed on a draggable item, closed hand once it's moving. On the root since the dragged
+ // item has pointer-events:none (can't carry a cursor) and whatever is under the mouse must not override it
+ .gs-cursor-grab, .gs-cursor-grab * { cursor: grab !important; }
+ .gs-cursor-grabbing, .gs-cursor-grabbing * { cursor: grabbing !important; }
+
+ @keyframes gs-arming-press {
+   from { transform: scale(1); }
+   to { transform: scale(0.97); }
+ }
+
+ @keyframes gs-arming-fade {
+   from { opacity: 1; }
+   to { opacity: 0.4; }
+ }
+
  @keyframes gs-armed-wiggle {
-   0%, 100% { transform: rotate(0deg); }
-   25% { transform: rotate(-1.5deg); }
-   75% { transform: rotate(1.5deg); }
+   0%, 100% { transform: scale(0.97) rotate(0deg); } // keep the scale of gs-arming-press so it doesn't jump
+   25% { transform: scale(0.97) rotate(-1.5deg); }
+   75% { transform: scale(0.97) rotate(1.5deg); }
  }
 
  @keyframes gs-armed-pulse {

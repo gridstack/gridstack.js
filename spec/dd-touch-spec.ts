@@ -194,6 +194,42 @@ describe('dd-touch', () => {
 
       expect(mockUtils.simulateMouseEvent).not.toHaveBeenCalled();
     });
+
+    it('should wait the given delay instead (#3490)', () => {
+      touchstart(createMockTouchEvent('touchstart', [mockTouch]), 100);
+      vi.advanceTimersByTime(99);
+      expect(mockUtils.simulateMouseEvent).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(mockUtils.simulateMouseEvent).toHaveBeenCalledWith(mockTouch, 'mousedown');
+    });
+
+    it('shows the arming class only while waiting (#3490)', () => {
+      const el = document.createElement('div');
+      touchstart(createMockTouchEvent('touchstart', [mockTouch]), 100, { el, cls: 'arming' });
+      expect(el.classList.contains('arming')).toBe(true);
+      expect(el.style.getPropertyValue('--gs-touch-delay')).toBe('100ms');
+      vi.advanceTimersByTime(100);
+      expect(el.classList.contains('arming')).toBe(false);
+    });
+
+    it('ignores the same touch reaching a second handler while waiting (#3490)', () => {
+      const a = document.createElement('div'), b = document.createElement('div');
+      touchstart(createMockTouchEvent('touchstart', [mockTouch]), 100, { el: a, cls: 'arming' });
+      touchstart(createMockTouchEvent('touchstart', [mockTouch]), 200, { el: b, cls: 'arming' });
+      expect(b.classList.contains('arming')).toBe(false);
+      vi.advanceTimersByTime(100);
+      expect(a.classList.contains('arming')).toBe(false);
+      expect(mockUtils.simulateMouseEvent).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(200);
+      expect(mockUtils.simulateMouseEvent).toHaveBeenCalledTimes(1);
+    });
+
+    it('should start right away with a 0 delay (#3490)', () => {
+      touchstart(createMockTouchEvent('touchstart', [mockTouch]), 0);
+      expect(mockUtils.simulateMouseEvent).toHaveBeenCalledWith(mockTouch, 'mousedown');
+      expect(DDTouch.touchHandled).toBe(true);
+      expect(DDTouch.wasDelayed).toBeFalsy(); // no 'armed' feedback, there was no wait
+    });
   });
 
   describe('touchmove', () => {

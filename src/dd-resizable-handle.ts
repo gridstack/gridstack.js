@@ -11,6 +11,8 @@ export interface DDResizableHandleOpt {
   start?: (event: MouseEvent) => void;
   move?: (event: MouseEvent) => void;
   stop?: (event: MouseEvent) => void;
+  /** ms to hold a touch before resizing, read on each touch so option changes apply */
+  touchDelay?: () => number | undefined;
 }
 
 export class DDResizableHandle {
@@ -29,6 +31,7 @@ export class DDResizableHandle {
     this._mouseMove = this._mouseMove.bind(this);
     this._mouseUp = this._mouseUp.bind(this);
     this._keyEvent = this._keyEvent.bind(this);
+    this._touchStart = this._touchStart.bind(this);
 
     this._init();
   }
@@ -56,7 +59,7 @@ export class DDResizableHandle {
 
     this.el.addEventListener('mousedown', this._mouseDown);
     if (isTouch) {
-      this.el.addEventListener('touchstart', touchstart);
+      this.el.addEventListener('touchstart', this._touchStart);
     }
 
     return this;
@@ -70,12 +73,17 @@ export class DDResizableHandle {
     cancelPendingTouchDrag();
     this.el.removeEventListener('mousedown', this._mouseDown);
     if (isTouch) {
-      this.el.removeEventListener('touchstart', touchstart);
+      this.el.removeEventListener('touchstart', this._touchStart);
     }
     if (!this.option.element) {
       this.host.removeChild(this.el);
     }
     return this;
+  }
+
+  /** @internal touchstart with our own wait before resizing */
+  protected _touchStart(e: TouchEvent): void {
+    touchstart(e, this.option.touchDelay?.() ?? 0, { el: this.el, cls: 'ui-resizable-arming' }); // no wait by default: the handle already shows intent #3490
   }
 
   /** @internal called on mouse down on us: capture move on the entire document (mouse might not stay on us) until we release the mouse */

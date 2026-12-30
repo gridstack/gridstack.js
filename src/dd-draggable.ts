@@ -105,6 +105,7 @@ export class DDDraggable extends DDBaseImplement implements HTMLElementExtendOpt
     this._mouseMove = this._mouseMove.bind(this);
     this._mouseUp = this._mouseUp.bind(this);
     this._keyEvent = this._keyEvent.bind(this);
+    this._touchStart = this._touchStart.bind(this);
     this.enable();
   }
 
@@ -152,7 +153,7 @@ export class DDDraggable extends DDBaseImplement implements HTMLElementExtendOpt
     this.dragEls.forEach(dragEl => {
       dragEl.addEventListener('mousedown', this._mouseDown);
       if (isTouch) {
-        dragEl.addEventListener('touchstart', touchstart);
+        dragEl.addEventListener('touchstart', this._touchStart);
       }
     });
     this.el.classList.remove('ui-draggable-disabled');
@@ -165,7 +166,7 @@ export class DDDraggable extends DDBaseImplement implements HTMLElementExtendOpt
     this.dragEls.forEach(dragEl => {
       dragEl.removeEventListener('mousedown', this._mouseDown);
       if (isTouch) {
-        dragEl.removeEventListener('touchstart', touchstart);
+        dragEl.removeEventListener('touchstart', this._touchStart);
       }
     });
     if (!forDestroy) this.el.classList.add('ui-draggable-disabled');
@@ -222,6 +223,23 @@ export class DDDraggable extends DDBaseImplement implements HTMLElementExtendOpt
     return undefined;
   }
 
+  /** @internal true if the event is on something that handles its own press (button, input...) or is excluded by `cancel` - no drag from there */
+  protected _skipTarget(e: Event): boolean {
+    const skipEl = (e.target as HTMLElement).closest(skipMouseDown);
+    if (skipEl && !this.dragEls.some(el => el === e.target || el === skipEl)) return true;
+    return !!(this.option.cancel && this._matchInPath(e, this.option.cancel));
+  }
+
+  /** @internal touchstart with our own wait before dragging */
+  protected _touchStart(e: TouchEvent): void {
+    // leave those alone so the browser gets the tap/click, else we'd cancel it (and mark touch as handled) for a drag that never starts
+    if (this._skipTarget(e)) return;
+    // default: wait only if there is something to scroll (a swipe should scroll, not move) #3490
+    let delay = this.option.touchDelay;
+    if (delay === undefined) delay = Utils.canScroll(this.el) ? undefined : 0; // undefined = touchstart() default
+    touchstart(e, delay, { el: this.el, cls: 'ui-draggable-arming' });
+  }
+
   /** @internal call when mouse goes down before a dragstart happens */
   protected _mouseDown(e: MouseEvent): boolean {
     // if real browser event (trusted:true vs false for our simulated ones) and prior touch/mouse state didn't clean up, reset it.
@@ -241,11 +259,7 @@ export class DDDraggable extends DDBaseImplement implements HTMLElementExtendOpt
     // compare the blocked ancestor (not just the target) against our handles: an icon/span nested inside a
     // handle that IS a <button> must still drag (#2703), while a real <button> nested inside a larger
     // handle (the default .grid-stack-item-content) must still keep its click.
-    const skipEl = (e.target as HTMLElement).closest(skipMouseDown);
-    if (skipEl && !this.dragEls.some(el => el === e.target || el === skipEl)) return true;
-    if (this.option.cancel) {
-      if (this._matchInPath(e, this.option.cancel)) return true;
-    }
+    if (this._skipTarget(e)) return true;
 
     this.mouseDownEvent = e;
     delete this.dragging;
@@ -265,6 +279,8 @@ export class DDDraggable extends DDBaseImplement implements HTMLElementExtendOpt
       this._touchTarget.addEventListener('touchend', touchend);
       this._touchTarget.addEventListener('touchcancel', touchend); // browser aborting on us, clean up too
     }
+    // mouse only: open hand on press, closed once we actually drag (see _mouseMove)
+    if (!DDTouch.touchHandled) document.documentElement.classList.add('gs-cursor-grab');
     if (DDTouch.wasDelayed) {
       // the long-press wait just elapsed - signal the item is now armed & ready to drag
       this.el.classList.add('ui-draggable-armed');
@@ -411,6 +427,8 @@ export class DDDraggable extends DDBaseImplement implements HTMLElementExtendOpt
       this.dragging = true;
       Utils.pauseIframePointerEvents(true);
       this.el.classList.remove('ui-draggable-armed');
+      const root = document.documentElement.classList; // closed hand now that we're moving
+      if (root.contains('gs-cursor-grab')) { root.remove('gs-cursor-grab'); root.add('gs-cursor-grabbing'); }
       DDManager.dragElement = this;
       this._handleBox = this._getHandleBox(); // before the helper moves
       // if we're dragging an actual grid item, set the current drop as the grid (to detect enter/leave)
@@ -449,6 +467,7 @@ export class DDDraggable extends DDBaseImplement implements HTMLElementExtendOpt
   protected _mouseUp(e: MouseEvent): void {
     this._stopScrolling();
     this.el.classList.remove('ui-draggable-armed');
+    document.documentElement.classList.remove('gs-cursor-grab', 'gs-cursor-grabbing');
     document.removeEventListener('mousemove', this._mouseMove, true);
     document.removeEventListener('mouseup', this._mouseUp as EventListener, true);
     if (isTouch && this._touchTarget) { // destroy() during nested grid call us again wit fake _mouseUp

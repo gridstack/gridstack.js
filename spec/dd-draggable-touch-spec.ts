@@ -52,6 +52,58 @@ describe('2666 touch drag >', () => {
     document.body.removeChild(el);
   });
 
+  it('touchDelay: drag waits only if the grid scrolls, resize never, options override (#3490)', async () => {
+    const { GridStack } = await import('../src/gridstack');
+    const { DDTouch, cancelPendingTouchDrag } = await import('../src/dd-touch');
+    const down = vi.spyOn(Utils, 'simulateMouseEvent').mockImplementation(() => {});
+    vi.useFakeTimers();
+    document.body.insertAdjacentHTML('afterbegin', '<div class="grid-stack"></div>');
+    /** touch the element and return true if the drag/resize started right away */
+    const startsNow = (target: Element): boolean => {
+      down.mockClear();
+      const e = new Event('touchstart', { cancelable: true }) as Event & { touches: unknown[], changedTouches: unknown[] };
+      e.touches = e.changedTouches = [{ clientX: 5, clientY: 5, target }];
+      target.dispatchEvent(e);
+      const now = down.mock.calls.some(([, type]) => type === 'mousedown');
+      cancelPendingTouchDrag(); // reset for the next touch
+      DDTouch.touchHandled = false;
+      return now;
+    };
+    try {
+      const item = () => grid.el.querySelector('.grid-stack-item-content')!;
+      const handle = () => grid.el.querySelector('.ui-resizable-se')!;
+      // nothing scrolls (jsdom has no layout): neither waits
+      let grid = GridStack.init({ children: [{ content: 'a' }] });
+      expect(startsNow(item())).toBe(true);
+      expect(startsNow(handle())).toBe(true);
+      // a button inside is left to the browser, so its tap still works and touch isn't left 'handled'
+      grid.el.querySelector('.grid-stack-item-content')!.insertAdjacentHTML('beforeend', '<button>b</button>');
+      const startsOnButton = startsNow(grid.el.querySelector('button')!);
+      expect(startsOnButton).toBe(false);
+      expect(DDTouch.touchDelayTimer).toBeFalsy();
+      // page scrolls: drag waits (so a swipe scrolls), resize still doesn't
+      const scroll = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(1000);
+      expect(startsNow(item())).toBe(false);
+      expect(startsNow(handle())).toBe(true);
+      grid.destroy(false);
+
+      // explicit options always win over the scroll check
+      grid = GridStack.init({ draggable: { touchDelay: 0 }, resizable: { touchDelay: 100 }, children: [{ content: 'a' }] });
+      expect(startsNow(item())).toBe(true);
+      expect(startsNow(handle())).toBe(false);
+      scroll.mockRestore();
+      grid.destroy(false);
+
+      grid = GridStack.init({ draggable: { touchDelay: 100 }, children: [{ content: 'a' }] });
+      expect(startsNow(item())).toBe(false); // waits even though nothing scrolls
+      grid.destroy();
+    } finally {
+      document.querySelector('.grid-stack')?.remove();
+      vi.useRealTimers();
+      down.mockRestore();
+    }
+  });
+
   it('getVisibleViewport() uses visualViewport (iOS bars/pinch-zoom) with innerHeight fallback', () => {
     const orig = window.visualViewport;
     Object.defineProperty(window, 'visualViewport', { value: { offsetTop: 30, height: 500 }, configurable: true });

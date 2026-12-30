@@ -161,6 +161,7 @@ export class DDResizable extends DDBaseImplement implements HTMLElementExtendOpt
       .map(dir => dir.trim())
       .map(dir => new DDResizableHandle(this.el, dir, {
         element: this.option.element,
+        touchDelay: () => this.option.touchDelay,
         start: (event: MouseEvent) => this._resizeStart(event),
         stop: (event: MouseEvent) => this._resizeStop(event),
         move: (event: MouseEvent) => this._resizing(event, dir)
