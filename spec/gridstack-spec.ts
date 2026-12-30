@@ -2295,6 +2295,29 @@ describe('gridstack >', () => {
       expect(sized).toEqual(['a', 'a']);
       expect(el.classList.contains('size-to-content')).toBe(false);
     });
+    it('should resize once when the width and content change together >', () => {
+      vi.useFakeTimers();
+      try {
+        grid = GridStack.init({cellHeight: 50, animate: true, children: [{id: 'a', content: 'one', sizeToContent: true}, {id: 'b', content: 'one'}]});
+        vi.runAllTimers();
+        sized = [];
+        vi.spyOn(grid as any, 'hasAnimationCSS').mockReturnValue(true);
+
+        grid.update(findEl('a'), {w: 3, content: 'two'});
+        expect(sized).toEqual([]); // waits for the animation
+        vi.runAllTimers();
+        expect(sized).toEqual(['a']);
+
+        grid.update(findEl('a'), {content: 'three'}); // same width, nothing to wait for
+        expect(sized).toEqual(['a', 'a']);
+
+        grid.update(findEl('b'), {w: 3, content: 'two'});
+        vi.runAllTimers();
+        expect(sized).toEqual(['a', 'a']);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
     it('should follow the grid width for a widget added or updated after init >', () => {
       vi.useFakeTimers();
       const observers: (() => void)[] = [];
