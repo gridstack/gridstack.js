@@ -543,6 +543,20 @@ export class Utils {
     return sb;
   }
 
+  /** @internal true if any parent of the element, or the page, can scroll (vertically or horizontally) - used to decide
+   * if a touch should wait before dragging so a swipe can scroll instead #3490 */
+  static canScroll(el: HTMLElement): boolean {
+    const scrolls = (e: Element, axis: 'X' | 'Y') => {
+      const o = getComputedStyle(e)[`overflow${axis}`];
+      return (o === 'auto' || o === 'scroll') && (axis === 'Y' ? e.scrollHeight > e.clientHeight : e.scrollWidth > e.clientWidth);
+    };
+    for (let p: Element | null = el.parentElement; p; p = p.parentElement ?? (p.getRootNode() as ShadowRoot).host) {
+      if (scrolls(p, 'X') || scrolls(p, 'Y')) return true;
+    }
+    const doc = document.scrollingElement || document.documentElement;
+    return doc.scrollHeight > doc.clientHeight || doc.scrollWidth > doc.clientWidth;
+  }
+
   /** @internal returns the passed element if vertically scrollable, else the closest parent that will, up to the entire document scrolling element */
   static getScrollElement(el?: HTMLElement): HTMLElement {
     if (!el) return document.scrollingElement as HTMLElement || document.documentElement; // IE support

@@ -22,10 +22,11 @@ export const isTouch: boolean = typeof window !== 'undefined' && typeof document
     || (navigator as any).msMaxTouchPoints > 0
   );
 
-/** ms to wait, while touching an item, before starting a drag - lets a quick swipe scroll the
+/** default ms to wait, while touching an item, before starting a drag - lets a quick swipe scroll the
  * page normally instead of always moving the widget (touch only, no mouse ambiguity - see #2781).
  * Keep this well under the browser's own long-press threshold (~500ms) so we arm - and start
- * swallowing `contextmenu` - before it tries to pop its context menu / selection callout. */
+ * swallowing `contextmenu` - before it tries to pop its context menu / selection callout.
+ * Can be changed with `DDDragOpt.touchDelay` / `DDResizeOpt.touchDelay` #3490 */
 const touchDragDelay = 300;
 /** max distance (px, added over x+y) a finger can move while we wait out `touchDragDelay` before we consider it a scroll instead */
 const touchDelayMoveThreshold = 10;
@@ -37,6 +38,8 @@ export class DDTouch {
   public static touchDelayTimer?: number;
   /** @internal true right before we simulate the delayed mousedown, so DDDraggable knows to show the 'armed' drag feedback */
   public static wasDelayed?: boolean;
+  /** @internal element showing the 'arming' feedback while we wait out the delay, and its class */
+  public static arming?: { el: HTMLElement, cls: string };
 }
 
 /** @internal used to swallow the browser long-press context menu once we've armed a touch drag */
@@ -71,6 +74,11 @@ function cancelDelayedTouchStart(target: HTMLElement, onMove: (e: TouchEvent) =>
 
 /** defensively clears any pending delayed touch-drag timer, e.g. when a draggable is disabled/destroyed mid-wait */
 export function cancelPendingTouchDrag(): void {
+  if (DDTouch.arming) {
+    DDTouch.arming.el.classList.remove(DDTouch.arming.cls);
+    DDTouch.arming.el.style.removeProperty('--gs-touch-delay');
+    delete DDTouch.arming;
+  }
   if (DDTouch.touchDelayTimer) {
     window.clearTimeout(DDTouch.touchDelayTimer);
     delete DDTouch.touchDelayTimer;
@@ -96,14 +104,25 @@ function simulateMouseEvent(e: TouchEvent, simulatedType: string) {
 }
 
 
+/** @internal start the drag/resize now, by simulating the mousedown */
+function startTouch(e: TouchEvent): void {
+  DDTouch.touchHandled = true;
+  suppressContextMenu();
+  simulateMouseEvent(e, 'mousedown');
+}
+
 /**
- * Handle the touchstart events - waits for `touchDragDelay` (a pause/long-press) before starting
+ * Handle the touchstart events - waits for `delay` (a pause/long-press) before starting
  * the drag, so a quick swipe scrolls the page instead - see issue #2781
  * @param {Object} e The widget element's touchstart event
+ * @param delay ms to wait (default 300), 0 to start right away (ex: page that doesn't scroll #3490)
+ * @param arming element + class to show while we wait (CSS animates over `--gs-touch-delay`), so the user knows when to move
  */
-export function touchstart(e: TouchEvent): void {
+export function touchstart(e: TouchEvent, delay = touchDragDelay, arming?: { el: HTMLElement, cls: string }): void {
   // Ignore the event if another widget is already being handled
   if (DDTouch.touchHandled) return;
+  if (DDTouch.touchDelayTimer) return; // the same touch bubbling up: the innermost item (first) already waits for it
+  if (delay <= 0) return startTouch(e); // nothing to wait for
 
   // wait for the user to pause before treating this as a drag - bail out (letting the browser
   // scroll normally) if they release or move too far before the delay elapses.
@@ -120,14 +139,18 @@ export function touchstart(e: TouchEvent): void {
   target.addEventListener('touchend', onEnd, { passive: true });
   target.addEventListener('touchcancel', onEnd, { passive: true });
 
+  if (arming) {
+    arming.el.style.setProperty('--gs-touch-delay', `${delay}ms`);
+    arming.el.classList.add(arming.cls);
+    DDTouch.arming = arming;
+  }
+
   DDTouch.touchDelayTimer = window.setTimeout(() => {
     cancelDelayedTouchStart(target, onMove, onEnd); // NOTE: also restores contextmenu, so suppress AFTER
-    DDTouch.touchHandled = true;
     DDTouch.wasDelayed = true;
-    suppressContextMenu();
-    simulateMouseEvent(e, 'mousedown');
+    startTouch(e);
     delete DDTouch.wasDelayed; // consumed synchronously above - don't leak into the next gesture
-  }, touchDragDelay);
+  }, delay);
 }
 
 /**

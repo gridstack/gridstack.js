@@ -511,6 +511,9 @@ export interface DDResizeOpt {
    * generated resize handle.
    */
   element?: string | HTMLElement
+  /** (touch only) ms to hold a finger on a resize handle before resizing starts, so a quick swipe scrolls the page instead.
+   * Default 0 (the handle already makes the intent clear). Set higher to wait first. */
+  touchDelay?: number;
 }
 
 /** Drag&Drop remove options */
@@ -535,6 +538,9 @@ export interface DDDragOpt {
   cancel?: string;
   /** helper function when dropping: 'clone' or your own method */
   helper?: 'clone' | ((el: HTMLElement) => HTMLElement);
+  /** (touch only) ms to hold a finger on the item before dragging starts, so a quick swipe scrolls the page instead.
+   * Default 300 if the page/container scrolls, else 0 (nothing to scroll). Set a number to always use it, 0 to never wait */
+  touchDelay?: number;
   /** callbacks */
   start?: (event: Event, ui: DDUIData) => void;
   stop?: (event: Event) => void;

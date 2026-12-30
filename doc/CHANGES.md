@@ -152,6 +152,7 @@ Change log
 <!-- END doctoc generated TOC please keep comment here to allow auto update -->
 
 ## 14.2.0 (TBD)
+* feat: [#3490](https://github.com/gridstack/gridstack.js/issues/3490) `draggable.touchDelay` and `resizable.touchDelay` change how long to hold a finger before a drag/resize starts - by default drag waits 300ms only when the grid scrolls (touch only), resize never waits (was 300ms, so a swipe starting on a handle now resizes instead of scrolling). While waiting the item gets `ui-draggable-arming` (handle: `ui-resizable-arming`) so it shows when it is ready to move
 * fix: [#3474](https://github.com/gridstack/gridstack.js/issues/3474) React/Vue: an `options` prop change now only sends the keys that changed to `updateOptions()`, and never `children` again (initial layout only - GS owns it after, use `save()`/`load()`). See [Migrating to v14.2](https://github.com/gridstack/gridstack.js#migrating-to-v142)
 * fix: React/Vue: dragging a widget to another grid no longer re-creates its content (its state was lost) - like Angular, the grid that created it keeps rendering it while GS moves the element. See [Migrating to v14.2](https://github.com/gridstack/gridstack.js#migrating-to-v142)
 * fix: widget data (`Utils.clone()`/`cloneDeep()`) keeps a `Map`, `Set` and class instance (shared, not copied) instead of turning it into `{}`

@@ -257,6 +257,20 @@ describe('DD Integration Tests', () => {
       draggable.destroy();
     });
 
+    it('should show the open hand cursor on mouse down, closed once dragging, and clear on release', () => {
+      const root = document.documentElement.classList;
+      const draggable = new DDDraggable(element, {});
+      mouse('mousedown', 10, 10, element);
+      expect([root.contains('gs-cursor-grab'), root.contains('gs-cursor-grabbing')]).toEqual([true, false]);
+      mouse('mousemove', 11, 11); // under 3px: not dragging yet
+      expect(root.contains('gs-cursor-grab')).toBe(true);
+      mouse('mousemove', 30, 30);
+      expect([root.contains('gs-cursor-grab'), root.contains('gs-cursor-grabbing')]).toEqual([false, true]);
+      mouse('mouseup', 30, 30);
+      expect([root.contains('gs-cursor-grab'), root.contains('gs-cursor-grabbing')]).toEqual([false, false]);
+      draggable.destroy();
+    });
+
     it('should not start dragging for a tiny mouse move (#3px threshold)', () => {
       const start = vi.fn();
       const draggable = new DDDraggable(element, {start});
