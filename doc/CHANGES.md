@@ -5,7 +5,7 @@ Change log
 <!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 **Table of Contents**  *generated with [DocToc](http://doctoc.herokuapp.com/)*
 
-- [14.2.0 (TBD)](#1420-tbd)
+- [14.2.0 (2026-12-29)](#1420-2026-12-29)
 - [14.1.2 (2026-12-27)](#1412-2026-12-27)
 - [14.1.1 (2026-11-16)](#1411-2026-11-16)
 - [14.1.0 (2026-11-04)](#1410-2026-11-04)
@@ -151,7 +151,7 @@ Change log
 
 <!-- END doctoc generated TOC please keep comment here to allow auto update -->
 
-## 14.2.0 (TBD)
+## 14.2.0 (2026-12-29)
 * feat: [#3490](https://github.com/gridstack/gridstack.js/issues/3490) `draggable.touchDelay` and `resizable.touchDelay` change how long to hold a finger before a drag/resize starts - by default drag waits 300ms only when the grid scrolls (touch only), resize never waits (was 300ms, so a swipe starting on a handle now resizes instead of scrolling). While waiting the item gets `ui-draggable-arming` (handle: `ui-resizable-arming`) so it shows when it is ready to move
 * fix: [#3192](https://github.com/gridstack/gridstack.js/issues/3192) items already in the DOM are now laid out like `load()` when starting at a breakpoint (also fixes `compact`/`list` stacking in one column)
 * feat: [#3306](https://github.com/gridstack/gridstack.js/issues/3306) a dropped item glides from where you let go of it to where it lands (a new cell, another grid, or back to where it started on Esc), like jquery-ui `revert` did before v6. Quick (100ms, 200ms going back), none with `animate: false`. Letting go outside any grid now also goes back like Esc (was left at its last spot, the items it pushed too)

@@ -1,4 +1,4 @@
-# gridstack v14.1.2
+# gridstack v14.2.0
 
 ## Classes
 

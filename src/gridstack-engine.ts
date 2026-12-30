@@ -1,5 +1,5 @@
 /**
- * gridstack-engine.ts 14.1.2
+ * gridstack-engine.ts 14.2.0
  * Copyright (c) 2021-2026 Alain Dumesny - see GridStack root license
  */
 

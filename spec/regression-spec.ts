@@ -2052,7 +2052,7 @@ describe('regression >', () => {
         grid = GridStack.init({cellHeight: 50, columnOpts: columnOpts(bkLayout), children: items()});
         expect(grid.getColumn()).toBe(6);
         const expected = layout();
-        // 'compact'/'list' used to be re-flowed 12 wide then clamped to 6: one per row down the last column (since 14.1.2)
+        // 'compact'/'list' used to be re-flowed 12 wide then clamped to 6: one per row down the last column (since 14.2.0)
         if (bkLayout !== 'moveScale') expect(expected).toBe(twoRows);
         grid.destroy(false); // keep the grid element, then init it again from items in the DOM
         grid = fromDOM(undefined, {columnOpts: columnOpts(bkLayout)});

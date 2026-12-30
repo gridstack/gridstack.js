@@ -1,4 +1,4 @@
-# GridStack React Library v14.1.2
+# GridStack React Library v14.2.0
 
 ## Modules
 

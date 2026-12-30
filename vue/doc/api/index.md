@@ -1,4 +1,4 @@
-# GridStack Vue Library v14.1.2
+# GridStack Vue Library v14.2.0
 
 ## Modules
 

@@ -1,4 +1,4 @@
-# GridStack Angular Library v14.1.2
+# GridStack Angular Library v14.2.0
 
 ## Modules
 
