@@ -418,6 +418,17 @@ describe('gridstack engine:', () => {
   describe('test columnChanged >', () => {
     beforeAll(() => {
     });
+    it('saves the current layout after growing past the largest cached column', () => {
+      e = new GridStackEngine({ column: 6 });
+      e.addNode({ x: 3, y: 0, w: 3, h: 1, id: 'right' });
+      e.column = 1;
+      e.columnChanged(6, 1);
+      e.column = 12;
+      e.columnChanged(1, 12);
+      expect(e.nodes[0]).toMatchObject({ x: 6, w: 6 });
+      expect(e.save()).toEqual(e.save(true, undefined, 12));
+      expect(e.save(true, undefined, 6)[0]).toMatchObject({ x: 3, w: 3 });
+    });
     it('12 to 1 and back', () => {
       ePriv = e = new GridStackEngine({ column: 12 });
       // Add two side-by-side components 6+6 = 12 columns

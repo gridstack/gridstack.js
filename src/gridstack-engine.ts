@@ -1142,7 +1142,7 @@ export class GridStackEngine {
     if (len) {
       if (column) {
         if (column !== this.column) layout = this._layouts![column];
-      } else if (this.column !== len - 1) {
+      } else if (this.column < len - 1) {
         layout = this._layouts![len - 1];
       }
     }
