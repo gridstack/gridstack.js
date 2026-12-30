@@ -2059,6 +2059,33 @@ describe('gridstack >', () => {
       expect(find('sub').subGrid!.getMargin()).toBe(5);
     });
 
+    it('should inherit the animate and alwaysShowResizeHandle options in a nested grid >', () => {
+      const layout = [{id: 'a', x: 0, y: 0, w: 4, h: 4, subGridOpts: {children: [{id: 'kid', x: 0, y: 0}]}}];
+      const create = (opts: GridStackOptions) => {
+        grid?.destroy();
+        grid = GridStack.addGrid(parent, {...opts, children: Utils.cloneDeep(layout)})!;
+        return find('a').subGrid!;
+      };
+      const savedSub = () => ((grid.save(false, true) as GridStackOptions).children![0].subGridOpts!);
+
+      let sub = create({});
+      expect(sub.opts.animate).toBe(true);
+      expect(sub.el.classList.contains('grid-stack-animate')).toBe(true);
+      expect(savedSub().animate).toBe(undefined); // default for both
+      expect(savedSub().alwaysShowResizeHandle).toBe(undefined); // not what 'mobile' means on this device
+
+      sub = create({animate: false, alwaysShowResizeHandle: 'mobile'});
+      expect(sub.opts.animate).toBe(false);
+      expect(sub.el.classList.contains('grid-stack-animate')).toBe(false);
+      expect(savedSub().alwaysShowResizeHandle).toBe(undefined); // same as the default
+
+      [true, false].forEach(val => {
+        sub = create({alwaysShowResizeHandle: val});
+        expect(sub.opts.alwaysShowResizeHandle).toBe(val);
+        expect(savedSub().alwaysShowResizeHandle).toBe(val);
+      });
+    });
+
     it('should keep a Date in the widget data >', () => {
       const widget = (time: number) => ({id: 'a', props: {due: new Date(time)}}) as GridStackWidget;
       const due = () => (grid.save(false) as any)[0].props.due;

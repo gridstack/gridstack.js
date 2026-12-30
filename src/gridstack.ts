@@ -566,6 +566,8 @@ export class GridStack {
     // by default sub-grid inherit from us | parent, other than id, children, etc...
     const parentOpts = { ...this.opts, ...this._getMargins() };
     delete parentOpts.marginUnit; // already part of the sides above
+    // what was asked for ('mobile' by default), rather than what it means on this device - else save() stores that
+    parentOpts.alwaysShowResizeHandle = (this.opts as InternalGridStackOptions)._alwaysShowResizeHandle;
     // our sides & units were computed from our own margin/cellHeight, so they don't apply to the ones the sub-grid sets
     if (subOpts.margin !== undefined) {
       delete parentOpts.marginTop; delete parentOpts.marginRight; delete parentOpts.marginBottom; delete parentOpts.marginLeft;
@@ -805,7 +807,7 @@ export class GridStack {
     // if we are loading from empty temporarily remove animation
     const blank = !this.engine.nodes.length;
     const noAnim = blank && this.opts.animate;
-    if (noAnim) this.setAnimation(false);
+    if (noAnim) this.el.classList.remove('grid-stack-animate'); // not setAnimation() as nested grids we create inherit our option
 
     // see if any items are missing from new layout and need to be removed first
     if (!blank && addRemove) {
