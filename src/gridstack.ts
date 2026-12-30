@@ -699,7 +699,9 @@ export class GridStack {
     list.forEach(n => {
       if (saveContent && n.el && !n.subGrid && !saveCB) { // sub-grid are saved differently, not plain content
         const itemContent = n.el.querySelector('.grid-stack-item-content');
-        n.content = itemContent?.innerHTML;
+        // keep what we were given if not rendered yet (lazyLoad), or shown as is: innerHTML would escape plain text (& -> &amp;)
+        const asText = !itemContent?.firstElementChild && itemContent?.textContent === n.content;
+        if (!asText && !n.el.gridstackNode?.visibleObservable) n.content = itemContent?.innerHTML;
         if (!n.content) delete n.content;
       } else {
         if (!saveContent && !saveCB) { delete n.content; }
