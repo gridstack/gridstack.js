@@ -4,20 +4,20 @@
 
 ### UseGridStackItemResult
 
-Defined in: [vue/projects/lib/src/composables.ts:51](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L51)
+Defined in: [vue/projects/lib/src/composables.ts:53](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L53)
 
 #### Properties
 
 | Property | Type | Defined in |
 | ------ | ------ | ------ |
-| <a id="id"></a> `id` | `string` | [vue/projects/lib/src/composables.ts:52](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L52) |
-| <a id="node"></a> `node` | [`GridStackNode`](../../../doc/API.md#gridstacknode) | [vue/projects/lib/src/composables.ts:53](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L53) |
+| <a id="id"></a> `id` | `string` | [vue/projects/lib/src/composables.ts:54](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L54) |
+| <a id="node"></a> `node` | [`GridStackNode`](../../../doc/API.md#gridstacknode) | [vue/projects/lib/src/composables.ts:55](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L55) |
 
 ***
 
 ### UseWidgetSerializerOptions\<T\>
 
-Defined in: [vue/projects/lib/src/composables.ts:85](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L85)
+Defined in: [vue/projects/lib/src/composables.ts:87](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L87)
 
 #### Type Parameters
 
@@ -29,8 +29,8 @@ Defined in: [vue/projects/lib/src/composables.ts:85](https://github.com/adumesny
 
 | Property | Type | Defined in |
 | ------ | ------ | ------ |
-| <a id="serialize"></a> `serialize?` | () => `T` | [vue/projects/lib/src/composables.ts:86](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L86) |
-| <a id="deserialize"></a> `deserialize?` | (`data`) => `void` | [vue/projects/lib/src/composables.ts:87](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L87) |
+| <a id="serialize"></a> `serialize?` | () => `T` | [vue/projects/lib/src/composables.ts:88](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L88) |
+| <a id="deserialize"></a> `deserialize?` | (`data`) => `void` | [vue/projects/lib/src/composables.ts:89](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L89) |
 
 ## Functions
 
@@ -53,10 +53,10 @@ Must be called within a component that is a descendant of `<GridStack>`.
 | `get grid` | `GridStack` | Raw GridStack instance (not a Vue ref — never proxy it). | [vue/projects/lib/src/composables.ts:22](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L22) |
 | `get layoutVersion` | `number` | Bumps whenever the layout changes — use as a reactive dependency. | [vue/projects/lib/src/composables.ts:24](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L24) |
 | `addWidget()` | (`w`) => [`GridItemHTMLElement`](../../../doc/API.md#griditemhtmlelement) | - | [vue/projects/lib/src/composables.ts:25](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L25) |
-| `removeWidget()` | ( `el`, `removeDOM?`, `triggerEvent?`) => `GridStack` | - | [vue/projects/lib/src/composables.ts:28](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L28) |
-| `removeAll()` | (`removeDOM`) => `GridStack` | - | [vue/projects/lib/src/composables.ts:35](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L35) |
-| `save()` | (`saveContent`, `saveGridOpt`) => \| [`GridStackOptions`](../../../doc/API.md#gridstackoptions) \| [`GridStackWidget`](../../../doc/API.md#gridstackwidget)[] | - | [vue/projects/lib/src/composables.ts:38](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L38) |
-| `load()` | (`items`) => `GridStack` | - | [vue/projects/lib/src/composables.ts:41](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L41) |
+| `removeWidget()` | ( `el`, `removeDOM?`, `triggerEvent?`) => `void` | remove from the grid the item is in now (it may have been dragged to another grid or a sub-grid) | [vue/projects/lib/src/composables.ts:29](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L29) |
+| `removeAll()` | (`removeDOM`) => `GridStack` | - | [vue/projects/lib/src/composables.ts:37](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L37) |
+| `save()` | (`saveContent`, `saveGridOpt`) => \| [`GridStackOptions`](../../../doc/API.md#gridstackoptions) \| [`GridStackWidget`](../../../doc/API.md#gridstackwidget)[] | - | [vue/projects/lib/src/composables.ts:40](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L40) |
+| `load()` | (`items`) => `GridStack` | - | [vue/projects/lib/src/composables.ts:43](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L43) |
 
 ***
 
@@ -66,7 +66,7 @@ Must be called within a component that is a descendant of `<GridStack>`.
 function useGridStackItem(): UseGridStackItemResult;
 ```
 
-Defined in: [vue/projects/lib/src/composables.ts:63](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L63)
+Defined in: [vue/projects/lib/src/composables.ts:65](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L65)
 
 Returns the widget `id` and the live `GridStackNode` for the widget that
 contains the calling component. Must be called inside `<GridStackItem>` slot content.
@@ -86,7 +86,7 @@ Uses recursive grid search so items dragged to sub-grids are still found.
 function useWidgetSerializer<T>(opts): void;
 ```
 
-Defined in: [vue/projects/lib/src/composables.ts:107](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L107)
+Defined in: [vue/projects/lib/src/composables.ts:109](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/composables.ts#L109)
 
 Optional composable for widget components that need to participate in `grid.save()` / `grid.load()`.
 

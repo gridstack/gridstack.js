@@ -73,11 +73,13 @@ const GridStackComponent: DefineComponent<ExtractPropTypes<{
 }, any>;
 ```
 
-Defined in: [vue/projects/lib/src/gridstack.ts:42](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/gridstack.ts#L42)
+Defined in: [vue/projects/lib/src/gridstack.ts:73](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/gridstack.ts#L73)
 
 `<GridStack>` — root component.
 
-- Pass `options` (with `children`) to seed the initial layout.
+- Pass `options` (with `children`) to seed the initial layout. `children` is only the initial layout: GS owns the layout
+  after that, so use `grid.save()` to persist it and `grid.load()` to replace it. Later `options` changes only send the keys
+  that changed to `grid.updateOptions()` (#3474).
 - Pass `components` to map `component` strings in widget JSON to Vue components.
 - Listens to all GS events via emits; also exposes `getGrid()` for imperative access.
 - Use the `#empty` slot to render content when the grid has no items.

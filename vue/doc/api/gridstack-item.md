@@ -39,7 +39,7 @@ const GridStackItem: DefineComponent<ExtractPropTypes<{
 }, any>;
 ```
 
-Defined in: [vue/projects/lib/src/gridstack-item.ts:25](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/gridstack-item.ts#L25)
+Defined in: [vue/projects/lib/src/gridstack-item.ts:23](https://github.com/adumesny/gridstack.js/blob/master/vue/projects/lib/src/gridstack-item.ts#L23)
 
 Teleport anchor for one grid item.
 Owns Vue subtree; survives cross-grid DnD while this component stays mounted.

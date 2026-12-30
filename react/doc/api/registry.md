@@ -22,7 +22,7 @@ Defined in: [react/projects/lib/src/registry.ts:16](https://github.com/adumesny/
 function gsSaveAdditionalReactInfo(node, w): void;
 ```
 
-Defined in: [react/projects/lib/src/registry.ts:117](https://github.com/adumesny/gridstack.js/blob/master/react/projects/lib/src/registry.ts#L117)
+Defined in: [react/projects/lib/src/registry.ts:118](https://github.com/adumesny/gridstack.js/blob/master/react/projects/lib/src/registry.ts#L118)
 
 #### Parameters
 
@@ -43,7 +43,7 @@ Defined in: [react/projects/lib/src/registry.ts:117](https://github.com/adumesny
 function gsUpdateReactComponents(node): void;
 ```
 
-Defined in: [react/projects/lib/src/registry.ts:133](https://github.com/adumesny/gridstack.js/blob/master/react/projects/lib/src/registry.ts#L133)
+Defined in: [react/projects/lib/src/registry.ts:134](https://github.com/adumesny/gridstack.js/blob/master/react/projects/lib/src/registry.ts#L134)
 
 #### Parameters
 
