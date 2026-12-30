@@ -403,9 +403,19 @@ export class GridStack {
     if (opts.auto) {
       this.batchUpdate(); // prevent in between re-layout #1535 TODO: this only set mode='float', need to prevent collision check...
       this.engine._loading = true; // loading collision check
-      this.getGridItems().forEach(el => this._prepareElement(el));
+      // read them all first, so a layout wider than us (ex: we start at a breakpoint) is laid out as a whole like load() does #3192
+      const nodes = this.getGridItems().map(el => {
+        const n: GridStackNode = {...this._readAttr(el), el};
+        n.w = n.w || n.minW || 1; n.h = n.h || n.minH || 1; // sizes are needed to lay them out (same as load())
+        return n;
+      });
+      const fit = this._fitColumn(nodes);
+      if (fit) this.engine.skipCacheUpdate = this._ignoreLayoutsNodeChange = true; // wider layout already cached
+      (fit || nodes).forEach(n => this._prepareElement(n.el!, false, n));
       delete this.engine._loading;
       this.batchUpdate(false);
+      delete this._ignoreLayoutsNodeChange;
+      delete this.engine.skipCacheUpdate;
     }
 
     // load any passed in children as well, which overrides any DOM layout done above
@@ -783,30 +793,7 @@ export class GridStack {
 
     this.engine.skipCacheUpdate = this._ignoreLayoutsNodeChange = true; // skip layout update
 
-    // if we're loading a layout into for example 1 column and items don't fit, make sure to save
-    // the original wanted layout so we can scale back up correctly #1471
-    let maxColumn = 0;
-    items.forEach(n => { maxColumn = Math.max(maxColumn, (n.x || 0) + n.w!) });
-    if (maxColumn > this.engine.defaultColumn) this.engine.defaultColumn = maxColumn;
-    const column = this.getColumn();
-    if (maxColumn > column) {
-      // if we're below our full layout (ex: at a breakpoint) lay them out the way going down to our column would, rather than
-      // clamping each one to fit, which brought a re-loaded layout back full width #2718. Scale from the column count save()
-      // hands back (our largest layout) not from how far the items happen to reach, so loading and re-loading agree.
-      // (on a scratch engine with copies, to leave ours and the caller's items alone)
-      const resp = this.opts.columnOpts;
-      const fullColumn = Math.max(this.engine._maxCachedColumn, resp?.columnMax || 0);
-      if (fullColumn > column || (this.engine.nodes.length === 0 && this.responseLayout)) {
-        const fromColumn = Math.max(maxColumn, fullColumn);
-        const layout = this.responseLayout || resp?.breakpoints?.find(b => b.c === column)?.layout || resp?.layout;
-        delete this.responseLayout;
-        this.engine.cacheLayout(items, fromColumn, true);
-        const Engine = this.engine.constructor as typeof GridStackEngine; // same (maybe custom) engine class as ours
-        const scratch = new Engine({column: fromColumn, mode: this.engine.mode, nodes: items.map(w => ({...w}))});
-        scratch.columnChanged(fromColumn, column, layout);
-        items = Utils.sort(scratch.nodes);
-      } else this.engine.cacheLayout(items, maxColumn, true); // at our full size: keep the wider layout to scale back up to #1471
-    }
+    items = this._fitColumn(items) || items;
 
     // if given a different callback, temporally set it as global option so creating will use it
     const prevCB = GridStack.addRemoveCB;
@@ -887,6 +874,36 @@ export class GridStack {
     prevCB ? GridStack.addRemoveCB = prevCB : delete GridStack.addRemoveCB;
     if (noAnim) this.setAnimation(true, true); // delay adding animation back
     return this;
+  }
+
+  /**
+   * @internal items laid out for more columns than we have (ex: loading at a breakpoint): remember that wider layout so we can
+   * scale back up to it #1471, and lay them out the way going down to our column count would, rather than clamping each one
+   * to fit #2718 #3192. Scales from the column count save() hands back (our largest layout) not from how far the items happen
+   * to reach, so loading and re-loading agree. Done on a scratch engine with copies, to leave ours and the caller's items alone.
+   * @returns the items to use instead, or undefined if they fit as is (no layout cached)
+   */
+  protected _fitColumn<T extends GridStackWidget>(items: T[]): T[] | undefined {
+    let maxColumn = 0;
+    items.forEach(n => { maxColumn = Math.max(maxColumn, (n.x || 0) + (n.w || 1)) });
+    if (maxColumn > this.engine.defaultColumn) this.engine.defaultColumn = maxColumn;
+    const column = this.getColumn();
+    if (maxColumn <= column) return;
+    const resp = this.opts.columnOpts;
+    const fullColumn = Math.max(this.engine._maxCachedColumn, resp?.columnMax || 0);
+    if (fullColumn > column || (this.engine.nodes.length === 0 && this.responseLayout)) {
+      const fromColumn = Math.max(maxColumn, fullColumn);
+      const layout = this.responseLayout || resp?.breakpoints?.find(b => b.c === column)?.layout || resp?.layout;
+      delete this.responseLayout;
+      this.engine.cacheLayout(items, fromColumn, true);
+      const Engine = this.engine.constructor as typeof GridStackEngine; // same (maybe custom) engine class as ours
+      const scratch = new Engine({column: fromColumn, mode: this.engine.mode, nodes: items.map(w => ({...w}))});
+      scratch.column = column; // like column() does, else 'compact'/'list' re-flow them at the old width #3192
+      scratch.columnChanged(fromColumn, column, layout);
+      return Utils.sort(scratch.nodes) as T[];
+    }
+    this.engine.cacheLayout(items, maxColumn, true); // at our full size: keep the wider layout to scale back up to #1471
+    return items;
   }
 
   /**

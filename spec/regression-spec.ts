@@ -1,5 +1,5 @@
 import { GridItemHTMLElement, GridStack, GridStackWidget } from '../src/gridstack';
-import type { GridStackNode, GridStackMode, GridStackOptions } from '../src/types';
+import type { ColumnOptions, GridStackNode, GridStackMode, GridStackOptions } from '../src/types';
 import { Utils } from '../src/utils';
 import { DDElement } from '../src/dd-element';
 import { DDDraggable } from '../src/dd-draggable';
@@ -1830,6 +1830,53 @@ describe('regression >', () => {
       const copy = JSON.stringify(saved.map(w => [w.x, w.y, w.w]));
       grid.load(saved);
       expect(JSON.stringify(saved.map(w => [w.x, w.y, w.w]))).toBe(copy);
+    });
+  });
+
+  describe('3192 items in the DOM loaded at a breakpoint >', () => {
+    beforeEach(() => {
+      document.body.insertAdjacentHTML('afterbegin', gridstackEmptyHTML);
+    });
+    afterEach(() => {
+      document.body.removeChild(document.getElementById('gs-cont'));
+    });
+
+    // the issue: 12 items side by side, page refreshed while at the 6 column breakpoint
+    const items = (): GridStackWidget[] => Array.from({length: 12}, (_, i) => ({id: String(i), x: i, y: 0, w: 1, h: 1}));
+    const columnOpts = (layout: ColumnOptions = 'compact') => ({breakpointForWindow: true, breakpoints: [{w: 10000, c: 6, layout}]});
+    const layout = () => grid.engine.nodes.map(n => `${n.id}@${n.x},${n.y}`).sort((a, b) => parseInt(a) - parseInt(b)).join(' ');
+    const gridEl = () => document.querySelector('#gs-cont .grid-stack') as HTMLElement;
+    const fromDOM = (html = items().map(w => `<div class="grid-stack-item" gs-id="${w.id}" gs-x="${w.x}" gs-y="${w.y}"><div class="grid-stack-item-content"></div></div>`).join(''), opts: GridStackOptions = {}) => {
+      gridEl().innerHTML = html;
+      return GridStack.init({cellHeight: 50, columnOpts: columnOpts(), ...opts}, gridEl());
+    };
+    const twoRows = '0@0,0 1@1,0 2@2,0 3@3,0 4@4,0 5@5,0 6@0,1 7@1,1 8@2,1 9@3,1 10@4,1 11@5,1';
+
+    (['compact', 'list', 'moveScale'] as ColumnOptions[]).forEach(bkLayout => {
+      it(`children and DOM items both get the '${bkLayout}' breakpoint layout`, () => {
+        grid = GridStack.init({cellHeight: 50, columnOpts: columnOpts(bkLayout), children: items()});
+        expect(grid.getColumn()).toBe(6);
+        const expected = layout();
+        // 'compact'/'list' used to be re-flowed 12 wide then clamped to 6: one per row down the last column (since 14.1.2)
+        if (bkLayout !== 'moveScale') expect(expected).toBe(twoRows);
+        grid.destroy(false); // keep the grid element, then init it again from items in the DOM
+        grid = fromDOM(undefined, {columnOpts: columnOpts(bkLayout)});
+        // used to read each one's 12 column x into our 6 columns, regardless of the breakpoint layout
+        expect(layout()).toBe(expected);
+      });
+    });
+
+    it('scales back up to the DOM layout when widening out', () => {
+      grid = fromDOM();
+      grid.column(12); // what widening out of the breakpoint does
+      expect(layout()).toBe(items().map(w => `${w.id}@${w.x},0`).join(' '));
+    });
+
+    it('leaves items that fit alone', () => {
+      grid = fromDOM('<div class="grid-stack-item" gs-id="a" gs-x="4" gs-y="1" gs-w="2"><div class="grid-stack-item-content"></div></div>', {float: true});
+      expect(layout()).toBe('a@4,1');
+      grid.column(12);
+      expect(layout()).toBe('a@8,1'); // no cached 12 column layout to go back to: scaled up
     });
   });
 
