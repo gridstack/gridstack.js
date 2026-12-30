@@ -1627,7 +1627,7 @@ export class GridStack {
     if (o.acceptWidgets !== undefined) { opts.acceptWidgets = o.acceptWidgets; this._setupAcceptWidget(); }
     if (o.animate !== undefined) this.setAnimation(o.animate);
     if (o.cellHeight) this.cellHeight(o.cellHeight);
-    if (o.class !== undefined && o.class !== opts.class) { if (opts.class) this.el.classList.remove(opts.class); if (o.class) this.el.classList.add(o.class); }
+    if (o.class !== undefined && o.class !== opts.class) { if (opts.class) this.el.classList.remove(opts.class); if (o.class) this.el.classList.add(o.class); opts.class = o.class; }
     // responsive column take over actual count (keep what we have now)
     if (o.columnOpts) {
       const hadColumnOpts = !!this.opts.columnOpts;

@@ -2516,6 +2516,18 @@ describe('gridstack >', () => {
       grid.updateOptions({maxRow: 4}); // but an actual limit still does
       expect(grid.engine.getRow()).toBeLessThanOrEqual(4);
     });
+    it('should swap the class each time it changes', () => {
+      grid.updateOptions({class: 'light'});
+      const classes = () => ['light', 'dark'].filter(c => grid.el.classList.contains(c));
+      expect(classes()).toEqual(['light']);
+      grid.updateOptions({class: 'dark'});
+      expect(classes()).toEqual(['dark']);
+      expect((grid.save(false, true) as GridStackOptions).class).toBe('dark');
+      grid.updateOptions({class: 'light'});
+      expect(classes()).toEqual(['light']);
+      grid.updateOptions({class: ''});
+      expect(classes()).toEqual([]);
+    });
     it('update all values supported', () => {
       grid.updateOptions({
         cellHeight: '40px',
