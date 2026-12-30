@@ -478,6 +478,7 @@ export class Utils {
     const nd = n as Record<string, unknown>;
     for (const key in nd) { if (key[0] === '_' || nd[key] === null || nd[key] === undefined ) delete nd[key]; }
     delete n.grid;
+    delete n.visibleObservable;
     if (removeEl) delete n.el;
     // delete default values (will be re-created on read)
     if (!n.autoPosition) delete n.autoPosition;

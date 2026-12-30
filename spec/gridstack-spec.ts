@@ -2187,6 +2187,39 @@ describe('gridstack >', () => {
       layout = grid.save(true, true);
       expect(layout).toEqual({maxRow: 10, children: [{x:0, y:0, w:4, h:2, id:'gsItem1', content:'item 1 text'}, {x:4, y:0, w:4, h:4, id:'gsItem2', content:'item 2 text'}]});
     });
+    it('should save the content of a lazy widget not shown yet >', () => {
+      grid = GridStack.init({lazyLoad: true});
+      const item = grid.addWidget({id: 'lazy', content: 'hello'});
+      const text = () => item.querySelector('.grid-stack-item-content').textContent;
+      expect(text()).toBe(''); // waits until it is scrolled into view
+
+      const lazy = () => grid.save().find((n: GridStackNode) => n.id === 'lazy');
+      expect(lazy().content).toBe('hello');
+      expect('visibleObservable' in lazy()).toBe(false); // or it would never render once loaded back
+      expect(grid.save(false).find((n: GridStackNode) => n.id === 'lazy')).toEqual({id: 'lazy', x: 8, y: 0});
+
+      // same as before once rendered
+      const calls = (IntersectionObserver as any).mock.calls;
+      calls[calls.length - 1][0]([{isIntersecting: true}]);
+      expect(text()).toBe('hello');
+      expect(lazy().content).toBe('hello');
+      item.querySelector('.grid-stack-item-content').innerHTML = '<b>changed</b>';
+      expect(lazy().content).toBe('<b>changed</b>');
+    });
+    it('should not escape plain text content when saving >', () => {
+      grid = GridStack.init();
+      const item = grid.addWidget({id: 'text', content: 'Q&A <1>'});
+      const content = () => item.querySelector('.grid-stack-item-content');
+      const save = () => grid.save().find((n: GridStackNode) => n.id === 'text').content;
+      expect(content().textContent).toBe('Q&A <1>');
+      expect(save()).toBe('Q&A <1>');
+      grid.load(grid.save());
+      expect(content().textContent).toBe('Q&A <1>');
+
+      // html is still saved as such, even if it reads the same
+      content().innerHTML = '<b>Q&amp;A &lt;1&gt;</b>';
+      expect(save()).toBe('<b>Q&amp;A &lt;1&gt;</b>');
+    });
     it('load move 1 item, delete others >', () => {
       grid = GridStack.init();
       grid.load([{x:2, h:1, id:'gsItem2'}]);
