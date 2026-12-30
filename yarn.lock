@@ -2,10 +2,10 @@
 # yarn lockfile v1
 
 
-gridstack@14.1.2:
-  version "14.1.2"
-  resolved "https://registry.yarnpkg.com/gridstack/-/gridstack-14.1.2.tgz#6d376d1f4981d1e2c7a76c55f7ccacaad7e23111"
-  integrity sha512-kOFAayEKX77ogBPUmDwdoYeAb57f/Ma+8C4U6zUu8XCEWV53Ow759HR3aIcK6yQE41R5xMs3oMdcEhdEdAQcQA==
+gridstack@14.2.0:
+  version "14.2.0"
+  resolved "https://registry.yarnpkg.com/gridstack/-/gridstack-14.2.0.tgz#40cddd22de6c109d2c2d534eecae40475dbf850e"
+  integrity sha512-DmL93XgtTYDwnxKhhHskzGvYtt9Ajb/+kkSzDIkoSZJJvZ5zu1LBOnOd9Q93/gP75V0KvTrWM46DXeSNMSpweQ==
 
 prettier@3.2.5:
   version "3.2.5"
