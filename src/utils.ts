@@ -50,17 +50,29 @@ export class Utils {
         return el ? [el] : [];
       }
 
-      let list = root.querySelectorAll(els);
+      if (!els.length) return [];
+      // a plain id may contain characters that are not valid in a CSS selector
+      // (ex: 'widget:1' or 'my.widget'), in which case querySelectorAll() throws
+      // instead of simply not matching - treat that as no match and fall through
+      // to the id / gs-id lookups below
+      const queryAll = (selector: string) => {
+        try { return root.querySelectorAll(selector); } catch { return [] as unknown as NodeListOf<Element>; }
+      };
+      let list = queryAll(els);
       if (!list.length && els[0] !== '.' && els[0] !== '#') {
         // see if mean to be a class
-        list = root.querySelectorAll('.' + els);
+        list = queryAll('.' + els);
 
-        // else if mean to be an id
-        if (!list.length) list = root.querySelectorAll('#' + els);
+        // else if mean to be an id (getElementById also finds ids that are not valid selectors)
+        if (!list.length && doc) {
+          const el = doc.getElementById(els);
+          if (el) return [el];
+        }
+        if (!list.length) list = queryAll('#' + els);
 
         // else see if gs-id attribute
         if (!list.length) {
-          const el = root.querySelector<HTMLElement>(`[gs-id="${els}"]`);
+          const el = root.querySelector<HTMLElement>(`[gs-id="${els.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]`);
           return el ? [el] : [];
         }
       }
@@ -89,7 +101,7 @@ export class Utils {
         return doc.getElementById(els.substring(1));
       }
       if (els[0] === '#' || els[0] === '.' || els[0] === '[') {
-        return root.querySelector(els);
+        try { return root.querySelector(els); } catch { return null; }
       }
 
       // if we start with a digit, assume it's an id (error calling querySelector('#1')) as class are not valid CSS
@@ -97,10 +109,12 @@ export class Utils {
         return doc.getElementById(els);
       }
 
-      // finally try string, then id, then class
-      let el = root.querySelector(els);
+      // finally try string, then id, then class - a plain id with selector
+      // characters (ex: 'widget:1') makes querySelector() throw, not just miss
+      let el: Element | null = null;
+      try { el = root.querySelector(els); } catch { /* not a valid selector, try id below */ }
       if (doc && !el) { el = doc.getElementById(els) }
-      if (!el) { el = root.querySelector('.' + els) }
+      if (!el) { try { el = root.querySelector('.' + els) } catch { /* ignore */ } }
       return el as HTMLElement;
     }
     return els;
