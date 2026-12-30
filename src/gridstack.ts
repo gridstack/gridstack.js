@@ -3114,7 +3114,7 @@ export class GridStack {
         } else {
           Utils.removePositioningStyles(target);
           if (node._temporaryRemoved) {
-            // use last position we were at (not _orig as we may have pushed others and moved) and add it back
+            // left us and got cancelled (Esc, or let go outside any grid): cancelDrag() put it back where it started, add it back
             this._writePosAttr(target, node);
             this.engine.addNode(node);
           } else {

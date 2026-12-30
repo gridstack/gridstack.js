@@ -54,6 +54,10 @@ export class DDDraggable extends DDBaseImplement implements HTMLElementExtendOpt
   protected helperContainment!: HTMLElement;
   /** @internal properties we change during dragging, and restore back */
   protected static originStyleProp = ['width', 'height', 'transform', 'transform-origin', 'transition', 'pointerEvents', 'position', 'left', 'right', 'top', 'minWidth', 'willChange'];
+  /** @internal dropped items gliding from where they were let go to where they landed: what ends it right away, and how long it glides #3306 */
+  protected static dropEnd = new WeakMap<HTMLElement, { land: () => void, ms: number }>();
+  /** @internal how long (ms) a dropped item glides in, twice that going back to where it started (Esc, let go outside any grid) #3306 */
+  protected static dropGlide = 100;
   /** @internal pause before we call the actual drag hit collision code */
   protected dragTimeout?: number;
   /** @internal */
@@ -465,6 +469,9 @@ export class DDDraggable extends DDBaseImplement implements HTMLElementExtendOpt
 
   /** @internal call when the mouse gets released to drop the item at current location */
   protected _mouseUp(e: MouseEvent): void {
+    // let go outside any grid (left ours, not onto a trash): put everything back like Esc #3306 #3021
+    const n = this.el.gridstackNode;
+    if (this.dragging && e !== this.mouseDownEvent && n?._temporaryRemoved && !n._isAboutToRemove && !n._isExternal) return this._cancelDrag();
     this._stopScrolling();
     this.el.classList.remove('ui-draggable-armed');
     document.documentElement.classList.remove('gs-cursor-grab', 'gs-cursor-grabbing');
@@ -492,6 +499,10 @@ export class DDDraggable extends DDBaseImplement implements HTMLElementExtendOpt
       }
 
       this.helperContainment.style.position = this.parentOriginStylePosition || null!;
+      // where the item was let go of, to glide it from there to where it lands (what jquery-ui `revert` did) #3306
+      const el = this.el; // stop() below can destroy us
+      const from = this.helper === el && !el.gridstackNode?._isAboutToRemove ? el.getBoundingClientRect() : undefined;
+      const back = e === this.mouseDownEvent; // _cancelDrag() (or disabled) going back to where it started
       if (this.helper && this.helper !== this.el) this.helper.remove(); // hide now
       this._removeHelperStyle();
 
@@ -505,6 +516,7 @@ export class DDDraggable extends DDBaseImplement implements HTMLElementExtendOpt
       if (DDManager.dropElement) {
         DDManager.dropElement.drop(e);
       }
+      if (from) DDDraggable._offsetDrop(el, from, back);
     }
     delete this.helper;
     delete this.mouseDownEvent;
@@ -522,22 +534,18 @@ export class DDDraggable extends DDBaseImplement implements HTMLElementExtendOpt
     const grid = n?.grid || (DDManager.dropElement?.el as GridHTMLElement)?.gridstack;
 
     if (e.key === 'Escape') {
-      if (n && n._origRotate) {
-        n._orig = n._origRotate;
-        delete n._origRotate;
-      }
-      grid?.cancelDrag();
-      this._mouseUp(this.mouseDownEvent!);
+      this._cancelDrag();
     } else if (n && grid && (e.key === 'r' || e.key === 'R')) {
       if (!Utils.canBeRotated(n)) return;
       n._origRotate = n._origRotate || { ...n._orig }; // store the real orig size in case we Esc after doing rotation
       delete n._moving; // force rotate to happen (move waits for >50% coverage otherwise)
+      const animate = grid.opts.animate; // setAnimation(false) changes it, so setAnimation() alone would leave it off for good
       grid.setAnimation(false) // immediate rotate so _getDragOffset() gets the right dom size below
         .rotate(n.el!, {
           top: -this.dragOffset.offsetTop,
           left: -this.dragOffset.offsetX
         })
-        .setAnimation();
+        .setAnimation(animate);
       n._moving = true;
       this.dragOffset = this._getDragOffset(this.lastDrag, n.el!, this.helperContainment);
       this._handleBox = this._getHandleBox();
@@ -549,8 +557,21 @@ export class DDDraggable extends DDBaseImplement implements HTMLElementExtendOpt
     }
   }
 
+  /** @internal cancel the drag (Esc, or let go outside any grid): put everything back to before it started */
+  protected _cancelDrag(): void {
+    const n = this.el.gridstackNode as GridStackNodeRotate;
+    const grid = n?.grid || (DDManager.dropElement?.el as GridHTMLElement)?.gridstack;
+    if (n && n._origRotate) {
+      n._orig = n._origRotate;
+      delete n._origRotate;
+    }
+    grid?.cancelDrag();
+    this._mouseUp(this.mouseDownEvent!);
+  }
+
   /** @internal create a clone copy (or user defined method) of the original drag item if set */
   protected _createHelper(): HTMLElement {
+    DDDraggable.dropEnd.get(this.el)?.land(); // still gliding in from the last drop: land it now, before we save its style
     let helper = this.el;
     if (typeof this.option.helper === 'function') {
       helper = this.option.helper(this.el);
@@ -595,8 +616,8 @@ export class DDDraggable extends DDBaseImplement implements HTMLElementExtendOpt
     if (!node?._isAboutToRemove && this.dragElementOriginStyle) {
       const helper = this.helper!;
       const originStyle = this.dragElementOriginStyle; // capture before closure so narrowing persists
-      // don't animate, otherwise we animate offseted when switching back to 'absolute' from 'fixed'.
-      // TODO: this also removes resizing animation which doesn't have this issue, but others.
+      // don't animate, otherwise we animate offseted when switching back to 'absolute' from 'fixed' (a drop glides in by a transform
+      // instead, see _offsetDrop()). TODO: this also removes resizing animation which doesn't have this issue, but others.
       // Ideally both would animate ('move' would immediately restore 'absolute' and adjust coordinate to match,
       // then trigger a delay (repaint) to restore to final dest with animate) but then we need to make sure 'resizestop'
       // is called AFTER 'transitionend' event is received (see https://github.com/gridstack/gridstack.js/issues/2033)
@@ -605,10 +626,72 @@ export class DDDraggable extends DDBaseImplement implements HTMLElementExtendOpt
       helper.style.transition = originStyle[idxOf] = 'none'; // can't be NULL #1973
       const hStyle = helper.style as unknown as Record<string, string | null>;
       DDDraggable.originStyleProp.forEach((prop, i) => hStyle[prop] = originStyle[i] || null);
-      setTimeout(() => helper.style.transition = transition || '', 50); // recover animation from saved vars after a pause (0 isn't enough #1973)
+      setTimeout(() => {
+        helper.style.transition = transition || ''; // recover animation from saved vars after a pause (0 isn't enough #1973)
+        DDDraggable._animateDrop(helper); // now glide in from where it was let go of, see _offsetDrop()
+      }, 50);
     }
     delete this.dragElementOriginStyle;
     return this;
+  }
+
+  /**
+   * @internal show a dropped item back where it was let go of (by a transform, as it already landed), until _animateDrop() glides it
+   * in. Comparing screen rects works whether it went back, moved to a new cell or another grid, and avoids the offset we'd get
+   * animating left/top from 'fixed' back to 'absolute' #3306
+   */
+  protected static _offsetDrop(el: HTMLElement, from: DOMRect, back?: boolean): void {
+    if (!el.isConnected || el.style.transform) return; // gone, or has its own transform we'd override
+    const to = el.getBoundingClientRect();
+    if (!to.width || !to.height) return;
+    // in the item's own px, in case a parent is scaled
+    const w = el.offsetWidth, h = el.offsetHeight;
+    const dx = (from.left - to.left) * w / to.width;
+    const dy = (from.top - to.top) * h / to.height;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    // glide 'fixed' (at where it landed) like we dragged it, else a scrolling grid parent clips it while outside. Same math as _dragFollow()
+    const style = el.style as unknown as Record<string, string>;
+    const props = ['position', 'left', 'right', 'top', 'width', 'height'];
+    const orig = props.map(p => style[p]);
+    const t = Utils.getValuesFromTransformedElement(el.parentElement!);
+    Object.assign(el.style, {
+      position: 'fixed', right: '', width: w + 'px', height: h + 'px',
+      left: (to.left - t.xOffset) * t.xScale + 'px', top: (to.top - t.yOffset) * t.yScale + 'px',
+    });
+    const ours = props.map(p => style[p]);
+    el.style.transform = `translate(${dx}px, ${dy}px)`;
+    el.classList.add('ui-draggable-dropping'); // stays above the others until it lands
+    DDDraggable.dropEnd.set(el, { ms: DDDraggable.dropGlide * (back ? 2 : 1), land: () => { // going back is likely further
+      const transition = el.style.transition;
+      el.style.transition = 'none'; // back to the grid 'absolute' at the same spot, nothing to animate
+      props.forEach((p, i) => { if (style[p] === ours[i]) style[p] = orig[i]; }); // unless the grid moved it meanwhile
+      el.style.transform = '';
+      el.classList.remove('ui-draggable-dropping');
+      void el.offsetHeight; // apply before restoring the transition
+      el.style.transition = transition;
+      DDDraggable.dropEnd.delete(el);
+    }});
+  }
+
+  /** @internal glide a dropped item (see _offsetDrop) to where it landed, no slower than the item's own CSS transitions (none when animate:false) */
+  protected static _animateDrop(el: HTMLElement): void {
+    const drop = DDDraggable.dropEnd.get(el);
+    if (!drop) return;
+    const { land } = drop;
+    const ms = Math.min(drop.ms, Math.max(0, ...getComputedStyle(el).transitionDuration.split(',')
+      .map(d => (parseFloat(d) || 0) * (d.trim().endsWith('ms') ? 1 : 1000))));
+    if (!ms || !el.isConnected) return land();
+    const style = el.style;
+    const transition = style.transition;
+    const ours = style.transition = `transform ${ms}ms`; // left/top already are where it lands, only animate our offset away
+    style.transform = '';
+    const done = () => {
+      window.clearTimeout(timer);
+      if (style.transition === ours) style.transition = transition;
+      land();
+    };
+    const timer = window.setTimeout(done, ms);
+    DDDraggable.dropEnd.set(el, { ms, land: done });
   }
 
   /** @internal re-probe where our containing block now sits and record how far it moved since dragstart,
