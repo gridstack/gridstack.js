@@ -837,7 +837,9 @@ export class GridStackEngine {
       // TEST console.log(`Error: GridStackEngine.removeNode() node._id=${node._id} not found!`)
       return this;
     }
-    if (triggerEvent) { // we wait until final drop to manually track removed items (rather than during drag)
+    if (this.addedNodes.includes(node)) { // added in this same batch: not reported yet, so there is nothing to undo
+      this.addedNodes = this.addedNodes.filter(n => n !== node);
+    } else if (triggerEvent) { // we wait until final drop to manually track removed items (rather than during drag)
       this.removedNodes.push(node);
     }
     if (removeDOM) node._removeDOM = true; // let CB remove actual HTML (used to set _id to null, but then we loose layout info)
@@ -863,7 +865,9 @@ export class GridStackEngine {
     if (!this.nodes.length) return this;
     removeDOM && this.nodes.forEach(n => n._removeDOM = true); // let CB remove actual HTML (used to set _id to null, but then we loose layout info)
     const removedNodes = this.nodes;
-    this.removedNodes = triggerEvent ? removedNodes : [];
+    // add to what the current batch removed so far, but skip what it also added as that wasn't reported yet
+    if (triggerEvent) this.removedNodes = this.removedNodes.concat(removedNodes.filter(n => !this.addedNodes.includes(n)));
+    this.addedNodes = [];
     this.nodes = [];
     return this._notify(removedNodes);
   }
