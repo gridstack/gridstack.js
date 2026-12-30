@@ -88,6 +88,7 @@ export class DDResizableHandle {
 
   /** @internal called on mouse down on us: capture move on the entire document (mouse might not stay on us) until we release the mouse */
   protected _mouseDown(e: MouseEvent): void {
+    if (e.button !== 0) return; // only left click, same as dragging
     this.mouseDownEvent = e;
     document.addEventListener('mousemove', this._mouseMove, { capture: true, passive: true}); // capture, not bubble
     document.addEventListener('mouseup', this._mouseUp, true);

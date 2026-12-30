@@ -352,6 +352,24 @@ describe('DD Integration Tests', () => {
       resizable.destroy();
     });
 
+    it('should ignore a non left click', () => {
+      const start = vi.fn();
+      const resizable = new DDResizable(element, {handles: 'se', start});
+      const handle = element.querySelector('.ui-resizable-se')!;
+
+      [1, 2].forEach(button => { // middle, right
+        const down = new MouseEvent('mousedown', {bubbles: true, cancelable: true, button, clientX: 10, clientY: 10});
+        handle.dispatchEvent(down);
+        mouse('mousemove', 40, 40);
+
+        expect(start).not.toHaveBeenCalled();
+        expect(DDManager.resizeElement).toBeUndefined();
+        expect(down.defaultPrevented).toBe(false);
+      });
+
+      resizable.destroy();
+    });
+
     it('should not resize for a tiny move', () => {
       const start = vi.fn();
       const resizable = new DDResizable(element, {handles: 'se', start});
