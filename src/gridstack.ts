@@ -1700,6 +1700,8 @@ export class GridStack {
       // move/resize widget if anything changed
       const keys = ['x', 'y', 'w', 'h'];
       let m: GridStackWidget | undefined;
+      const wasSizeToContent = Utils.shouldSizeToContent(n);
+      let updateSizeToContent = 'sizeToContent' in w && w.sizeToContent !== n.sizeToContent;
       const wRec = w as Record<string, unknown>;
       const nRec = n as Record<string, unknown>;
       if (keys.some(k => wRec[k] !== undefined && wRec[k] !== nRec[k])) {
@@ -1721,6 +1723,7 @@ export class GridStack {
         if (itemContent && itemContent.textContent !== w.content) {
           n.content = w.content;
           GridStack.renderCB!(itemContent, w);
+          updateSizeToContent = true;
           // restore any sub-grid back
           if (n.subGrid?.el) {
             itemContent.appendChild(n.subGrid.el);
@@ -1741,16 +1744,15 @@ export class GridStack {
         }
       }
       Utils.sanitizeMinMax(n);
+      updateSizeToContent &&= wasSizeToContent || Utils.shouldSizeToContent(n);
 
       // finally move the widget and update attr
+      const widthChanged = (m?.w !== undefined && m.w !== n.w);
       if (m) {
-        const widthChanged = (m.w !== undefined && m.w !== n.w);
         this.moveNode(n, m);
         if (widthChanged && n.subGrid) {
           // if we're animating the client size hasn't changed yet, so force a change (not exact size)
           n.subGrid.onResize(this.hasAnimationCSS() ? n.w : undefined);
-        } else {
-          this.resizeToContentCheck(widthChanged, n);
         }
         // clear out original position now that we moved #2669 - but NOT mid drag/resize, where _orig is
         // the gesture's baseline that _dragOrResize/onEndMoving still need. A user calling update() from
@@ -1759,6 +1761,11 @@ export class GridStack {
       }
       if (m || changed) {
         this._writeAttr(el, n);
+      }
+      // check the size once, even if both the width and content changed
+      if (updateSizeToContent) this._initSizeToContent(n);
+      if (updateSizeToContent || (m && !(widthChanged && n.subGrid))) {
+        this.resizeToContentCheck(widthChanged, n);
       }
       if (ddChanged) {
         this.prepareDragDrop(n.el!);
@@ -2087,9 +2094,7 @@ export class GridStack {
     // write the dom sizes and class
     this._writeAttr(el, node);
     el.classList.add(gridDefaults.itemClass!, this.opts.itemClass!);
-    const sizeToContent = Utils.shouldSizeToContent(node);
-    sizeToContent ? el.classList.add('size-to-content') : el.classList.remove('size-to-content');
-    if (sizeToContent) this.resizeToContentCheck(false, node);
+    if (this._initSizeToContent(node)) this.resizeToContentCheck(false, node);
 
     if (!Utils.lazyLoad(node) || !node.visibleObservable) {
       // Items created via addRemoveCB (e.g. React/Angular wrappers) bypass createWidgetDivs,
@@ -2283,6 +2288,14 @@ export class GridStack {
     this.batchUpdate(false);
 
     return this;
+  }
+
+  /** set the CSS class, and track the grid width if we size to content (which is returned) */
+  private _initSizeToContent(n: GridStackNode): boolean {
+    const sizeToContent = Utils.shouldSizeToContent(n);
+    n.el!.classList.toggle('size-to-content', sizeToContent);
+    if (sizeToContent) this._updateResizeEvent();
+    return sizeToContent;
   }
 
   /** resizes content for given node (or all) if shouldSizeToContent() is true */
