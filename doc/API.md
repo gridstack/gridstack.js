@@ -93,7 +93,7 @@ Note: your grid elements MUST have the following classes for the CSS layout to w
 new GridStack(el, opts): GridStack;
 ```
 
-Defined in: [gridstack.ts:287](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L287)
+Defined in: [gridstack.ts:289](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L289)
 
 Construct a grid item from the given element and options
 
@@ -116,7 +116,7 @@ Construct a grid item from the given element and options
 protected _updateResizeEvent(forceRemove): GridStack;
 ```
 
-Defined in: [gridstack.ts:2292](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L2292)
+Defined in: [gridstack.ts:2331](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L2331)
 
 add or remove the grid element size event handler
 
@@ -136,7 +136,7 @@ add or remove the grid element size event handler
 protected _widthOrContainer(forBreakpoint): number;
 ```
 
-Defined in: [gridstack.ts:1051](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1051)
+Defined in: [gridstack.ts:1073](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1073)
 
 return our expected width (or parent) , and optionally of window for dynamic column check
 
@@ -179,7 +179,7 @@ JSON serialized data, including options.
 addWidget(w): undefined | GridItemHTMLElement;
 ```
 
-Defined in: [gridstack.ts:464](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L464)
+Defined in: [gridstack.ts:476](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L476)
 
 add a new widget and returns it.
 
@@ -210,7 +210,7 @@ grid.addWidget({w: 3, content: 'hello'});
 batchUpdate(flag): GridStack;
 ```
 
-Defined in: [gridstack.ts:891](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L891)
+Defined in: [gridstack.ts:913](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L913)
 
 use before calling a bunch of `addWidget()` to prevent un-necessary relayouts in between (more efficient)
 and get a single event callback. You will see no changes until `batchUpdate(false)` is called.
@@ -231,7 +231,7 @@ and get a single event callback. You will see no changes until `batchUpdate(fals
 cellHeight(val?): GridStack;
 ```
 
-Defined in: [gridstack.ts:971](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L971)
+Defined in: [gridstack.ts:993](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L993)
 
 Update current cell height - see `GridStackOptions.cellHeight` for format by updating eh Browser CSS variable.
 
@@ -263,7 +263,7 @@ grid.cellHeight('auto');  // auto-size based on content
 cellWidth(): number;
 ```
 
-Defined in: [gridstack.ts:1046](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1046)
+Defined in: [gridstack.ts:1068](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1068)
 
 Gets the current cell width in pixels. This is calculated based on the grid container width divided by the number of columns.
 
@@ -289,7 +289,7 @@ const widgetWidth = width * 3; // For a 3-column wide widget
 protected checkDynamicColumn(): boolean;
 ```
 
-Defined in: [gridstack.ts:1058](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1058)
+Defined in: [gridstack.ts:1080](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1080)
 
 checks for dynamic column count for our current size, returning true if changed
 
@@ -303,7 +303,7 @@ checks for dynamic column count for our current size, returning true if changed
 column(column, layout?): GridStack;
 ```
 
-Defined in: [gridstack.ts:1137](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1137)
+Defined in: [gridstack.ts:1159](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1159)
 
 Set the number of columns in the grid. Will update existing widgets to conform to new number of columns,
 as well as cache the original layout so you can revert back to previous positions without loss.
@@ -344,7 +344,7 @@ grid.column(1);
 compact(layout, doSort): GridStack;
 ```
 
-Defined in: [gridstack.ts:1103](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1103)
+Defined in: [gridstack.ts:1125](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1125)
 
 Re-layout grid items to reclaim any empty space. This is useful after removing widgets
 or when you want to optimize the layout.
@@ -382,7 +382,7 @@ grid.compact('compact', false);
 createWidgetDivs(n): HTMLElement;
 ```
 
-Defined in: [gridstack.ts:510](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L510)
+Defined in: [gridstack.ts:522](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L522)
 
 Create the default grid item divs and content (possibly lazy loaded) by using GridStack.renderCB().
 
@@ -410,7 +410,7 @@ const element = grid.createWidgetDivs({ w: 2, h: 1, content: 'Hello World' });
 destroy(removeDOM): GridStack;
 ```
 
-Defined in: [gridstack.ts:1221](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1221)
+Defined in: [gridstack.ts:1243](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1243)
 
 Destroys a grid instance. DO NOT CALL any methods or access any vars after this as it will free up members.
 
@@ -430,7 +430,7 @@ Destroys a grid instance. DO NOT CALL any methods or access any vars after this 
 disable(recurse): GridStack;
 ```
 
-Defined in: [gridstack.ts:2507](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L2507)
+Defined in: [gridstack.ts:2556](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L2556)
 
 Temporarily disables widgets moving/resizing.
 If you want a more permanent way (which freezes up resources) use `setStatic(true)` instead.
@@ -471,7 +471,7 @@ grid.disable(false);
 enable(recurse): GridStack;
 ```
 
-Defined in: [gridstack.ts:2534](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L2534)
+Defined in: [gridstack.ts:2583](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L2583)
 
 Re-enables widgets moving/resizing - see disable().
 Note: This is a no-op for static grids.
@@ -510,7 +510,7 @@ grid.enable(false);
 enableMove(doEnable, recurse): GridStack;
 ```
 
-Defined in: [gridstack.ts:2560](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L2560)
+Defined in: [gridstack.ts:2609](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L2609)
 
 Enables/disables widget moving for all widgets. No-op for static grids.
 Note: locally defined items (with noMove property) still override this setting.
@@ -547,7 +547,7 @@ grid.enableMove(true, false);
 enableResize(doEnable, recurse): GridStack;
 ```
 
-Defined in: [gridstack.ts:2588](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L2588)
+Defined in: [gridstack.ts:2637](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L2637)
 
 Enables/disables widget resizing for all widgets. No-op for static grids.
 Note: locally defined items (with noResize property) still override this setting.
@@ -584,7 +584,7 @@ grid.enableResize(true, false);
 getCellFromPixel(position, useDocRelative): CellPosition;
 ```
 
-Defined in: [gridstack.ts:1286](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1286)
+Defined in: [gridstack.ts:1308](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1308)
 
 Get the position of the cell under a pixel on screen.
 
@@ -605,7 +605,7 @@ Get the position of the cell under a pixel on screen.
 getCellHeight(forcePixel): number;
 ```
 
-Defined in: [gridstack.ts:915](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L915)
+Defined in: [gridstack.ts:937](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L937)
 
 Gets the current cell height in pixels. This takes into account the unit type and converts to pixels if necessary.
 
@@ -637,7 +637,7 @@ const pixelHeight = grid.getCellHeight(true);
 getColumn(): number;
 ```
 
-Defined in: [gridstack.ts:1184](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1184)
+Defined in: [gridstack.ts:1206](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1206)
 
 Get the number of columns in the grid (default 12).
 
@@ -659,7 +659,7 @@ const columnCount = grid.getColumn(); // returns 12 by default
 static getDD(): DDGridStack;
 ```
 
-Defined in: [gridstack.ts:2391](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L2391)
+Defined in: [gridstack.ts:2440](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L2440)
 
 Get the global drag & drop implementation instance.
 This provides access to the underlying drag & drop functionality.
@@ -683,7 +683,7 @@ const dd = GridStack.getDD();
 getGridItems(): GridItemHTMLElement[];
 ```
 
-Defined in: [gridstack.ts:1198](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1198)
+Defined in: [gridstack.ts:1220](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1220)
 
 Returns an array of grid HTML elements (no placeholder) - used to iterate through our children in DOM order.
 This method excludes placeholder elements and returns only actual grid items.
@@ -709,7 +709,7 @@ items.forEach(item => {
 getMargin(): number;
 ```
 
-Defined in: [gridstack.ts:1919](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1919)
+Defined in: [gridstack.ts:1950](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1950)
 
 Returns the current margin value as a number (undefined if the 4 sides don't match).
 This only returns a number if all sides have the same margin value.
@@ -737,7 +737,7 @@ if (margin !== undefined) {
 getMode(): GridStackMode;
 ```
 
-Defined in: [gridstack.ts:1273](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1273)
+Defined in: [gridstack.ts:1295](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1295)
 
 Get the current layout mode setting.
 
@@ -760,7 +760,7 @@ console.log('Current mode:', mode);
 getRow(): number;
 ```
 
-Defined in: [gridstack.ts:1319](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1319)
+Defined in: [gridstack.ts:1341](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1341)
 
 Returns the current number of rows, which will be at least `minRow` if set.
 The row count is based on the highest positioned widget in the grid.
@@ -848,7 +848,7 @@ isAreaEmpty(
    h): boolean;
 ```
 
-Defined in: [gridstack.ts:1338](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1338)
+Defined in: [gridstack.ts:1360](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1360)
 
 Checks if the specified rectangular area is empty (no widgets occupy any part of it).
 
@@ -882,7 +882,7 @@ if (grid.isAreaEmpty(1, 1, 2, 2)) {
 isIgnoreChangeCB(): boolean;
 ```
 
-Defined in: [gridstack.ts:1215](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1215)
+Defined in: [gridstack.ts:1237](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1237)
 
 Returns true if change callbacks should be ignored due to column change, sizeToContent, loading, etc.
 This is useful for callers who want to implement dirty flag functionality.
@@ -908,7 +908,7 @@ if (!grid.isIgnoreChangeCB()) {
 load(items, addRemove): GridStack;
 ```
 
-Defined in: [gridstack.ts:772](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L772)
+Defined in: [gridstack.ts:785](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L785)
 
 Load widgets from a list. This will call update() on each (matching by id) or add/remove widgets that are not there.
 Used to restore a grid layout for a saved layout list (see `save()`).
@@ -967,7 +967,7 @@ makeSubGrid(
    saveContent?): GridStack;
 ```
 
-Defined in: [gridstack.ts:538](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L538)
+Defined in: [gridstack.ts:550](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L550)
 
 Convert an existing gridItem element into a sub-grid with the given (optional) options, else inherit them
 from the parent's subGrid options.
@@ -993,7 +993,7 @@ newly created grid
 makeWidget(els, options?): GridItemHTMLElement;
 ```
 
-Defined in: [gridstack.ts:1366](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1366)
+Defined in: [gridstack.ts:1388](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1388)
 
 If you add elements to your grid by hand (or have some framework creating DOM), you have to tell gridstack afterwards to make them widgets.
 If you want gridstack to add the elements for you, use `addWidget()` instead.
@@ -1036,7 +1036,7 @@ grid.makeWidget(element, {x: 0, y: 1, w: 4, h: 2});
 margin(value): GridStack;
 ```
 
-Defined in: [gridstack.ts:1890](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1890)
+Defined in: [gridstack.ts:1921](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1921)
 
 Updates the margins which will set all 4 sides at once - see `GridStackOptions.margin` for format options.
 Supports CSS string format of 1, 2, or 4 values or a single number.
@@ -1067,7 +1067,7 @@ grid.margin('5px 10px 15px 20px'); // Different for each side
 mode(val): GridStack;
 ```
 
-Defined in: [gridstack.ts:1256](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1256)
+Defined in: [gridstack.ts:1278](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1278)
 
 Set the layout mode controlling how widgets pack/reflow (default: `'top'`). See [GridStackMode](#gridstackmode-2).
 See [float example](http://gridstackjs.com/demo/float.html) and [list example](http://gridstackjs.com/demo/list.html)
@@ -1098,7 +1098,7 @@ grid.mode('list');  // continuous sequential reflow, like a re-orderable list
 movable(els, val): GridStack;
 ```
 
-Defined in: [gridstack.ts:2448](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L2448)
+Defined in: [gridstack.ts:2497](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L2497)
 
 Enables/Disables dragging by the user for specific grid elements.
 For all items and future items, use enableMove() instead. No-op for static grids.
@@ -1135,7 +1135,7 @@ grid.movable('#fixed-widget', false);
 off(name): GridStack;
 ```
 
-Defined in: [gridstack.ts:1462](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1462)
+Defined in: [gridstack.ts:1484](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1484)
 
 unsubscribe from the 'on' event GridStackEvent
 
@@ -1155,7 +1155,7 @@ unsubscribe from the 'on' event GridStackEvent
 offAll(): GridStack;
 ```
 
-Defined in: [gridstack.ts:1489](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1489)
+Defined in: [gridstack.ts:1511](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1511)
 
 Remove all event handlers from the grid. This is useful for cleanup when destroying a grid.
 
@@ -1179,7 +1179,7 @@ grid.offAll(); // Remove all event listeners
 on(name, callback): GridStack;
 ```
 
-Defined in: [gridstack.ts:1425](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1425)
+Defined in: [gridstack.ts:1447](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1447)
 
 Register event handler for grid events. You can call this on a single event name, or space separated list.
 
@@ -1230,7 +1230,7 @@ grid.on('added', (event, items) => {
 on(name, callback): GridStack;
 ```
 
-Defined in: [gridstack.ts:1426](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1426)
+Defined in: [gridstack.ts:1448](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1448)
 
 Register event handler for grid events. You can call this on a single event name, or space separated list.
 
@@ -1281,7 +1281,7 @@ grid.on('added', (event, items) => {
 on(name, callback): GridStack;
 ```
 
-Defined in: [gridstack.ts:1427](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1427)
+Defined in: [gridstack.ts:1449](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1449)
 
 Register event handler for grid events. You can call this on a single event name, or space separated list.
 
@@ -1332,7 +1332,7 @@ grid.on('added', (event, items) => {
 on(name, callback): GridStack;
 ```
 
-Defined in: [gridstack.ts:1428](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1428)
+Defined in: [gridstack.ts:1450](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1450)
 
 Register event handler for grid events. You can call this on a single event name, or space separated list.
 
@@ -1383,7 +1383,7 @@ grid.on('added', (event, items) => {
 on(name, callback): GridStack;
 ```
 
-Defined in: [gridstack.ts:1429](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1429)
+Defined in: [gridstack.ts:1451](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1451)
 
 Register event handler for grid events. You can call this on a single event name, or space separated list.
 
@@ -1434,7 +1434,7 @@ grid.on('added', (event, items) => {
 onResize(clientWidth, clientHeight): GridStack;
 ```
 
-Defined in: [gridstack.ts:2227](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L2227)
+Defined in: [gridstack.ts:2256](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L2256)
 
 called when we are being resized - check if the one Column Mode needs to be turned on/off
 and remember the prev columns we used, or get our count from parent, as well as check for cellHeight==='auto' (square)
@@ -1457,7 +1457,7 @@ or `sizeToContent` gridItem options.
 prepareDragDrop(el, force?): GridStack;
 ```
 
-Defined in: [gridstack.ts:3020](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L3020)
+Defined in: [gridstack.ts:3069](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L3069)
 
 prepares the element for drag&drop - this is normally called by makeWidget() unless are are delay loading
 
@@ -1478,7 +1478,7 @@ prepares the element for drag&drop - this is normally called by makeWidget() unl
 refreshDragHandles(els): GridStack;
 ```
 
-Defined in: [gridstack.ts:3008](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L3008)
+Defined in: [gridstack.ts:3057](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L3057)
 
 Re-scans one or more widget elements for drag handle elements after delayed content
 (React portal, Angular component, etc.) has been rendered inside the item.
@@ -1532,7 +1532,7 @@ replace just one instance.
 removeAll(removeDOM, triggerEvent): GridStack;
 ```
 
-Defined in: [gridstack.ts:1538](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1538)
+Defined in: [gridstack.ts:1561](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1561)
 
 Removes all widgets from the grid.
 
@@ -1553,7 +1553,7 @@ Removes all widgets from the grid.
 removeAsSubGrid(nodeThatRemoved?): void;
 ```
 
-Defined in: [gridstack.ts:638](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L638)
+Defined in: [gridstack.ts:650](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L650)
 
 called when an item was converted into a nested grid to accommodate a dragged over item, but then item leaves - return back
 to the original grid-item. Also called to remove empty sub-grids when last item is dragged out (since re-creating is simple)
@@ -1577,7 +1577,7 @@ removeWidget(
    triggerEvent): GridStack;
 ```
 
-Defined in: [gridstack.ts:1500](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1500)
+Defined in: [gridstack.ts:1522](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1522)
 
 Removes widget from the grid.
 
@@ -1599,7 +1599,7 @@ Removes widget from the grid.
 resizable(els, val): GridStack;
 ```
 
-Defined in: [gridstack.ts:2474](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L2474)
+Defined in: [gridstack.ts:2523](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L2523)
 
 Enables/Disables user resizing for specific grid elements.
 For all items and future items, use enableResize() instead. No-op for static grids.
@@ -1633,7 +1633,7 @@ grid.resizable('#fixed-size-widget', false);
 resizeToContent(el): void;
 ```
 
-Defined in: [gridstack.ts:1781](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1781)
+Defined in: [gridstack.ts:1812](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1812)
 
 Updates widget height to match the content height to avoid vertical scrollbars or dead space.
 This automatically adjusts the widget height based on its content size.
@@ -1669,7 +1669,7 @@ grid.resizeToContent(widget);
 rotate(els, relative?): GridStack;
 ```
 
-Defined in: [gridstack.ts:1856](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1856)
+Defined in: [gridstack.ts:1887](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1887)
 
 Rotate widgets by swapping their width and height. This is typically called when the user presses 'r' during dragging.
 The rotation swaps the w/h dimensions and adjusts min/max constraints accordingly.
@@ -1709,7 +1709,7 @@ save(
   | GridStackWidget[];
 ```
 
-Defined in: [gridstack.ts:682](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L682)
+Defined in: [gridstack.ts:694](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L694)
 
 saves the current layout returning a list of widgets for serialization which might include any nested grids.
 
@@ -1735,7 +1735,7 @@ list of widgets or full grid option, including .children list of widgets
 setAnimation(doAnimate, delay?): GridStack;
 ```
 
-Defined in: [gridstack.ts:1558](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1558)
+Defined in: [gridstack.ts:1582](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1582)
 
 Toggle the grid animation state.  Toggles the `grid-stack-animate` class.
 
@@ -1759,7 +1759,7 @@ setStatic(
    recurse): GridStack;
 ```
 
-Defined in: [gridstack.ts:1581](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1581)
+Defined in: [gridstack.ts:1605](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1605)
 
 Toggle the grid static state, which permanently removes/add Drag&Drop support, unlike disable()/enable() that just turns it off/on.
 Also toggle the grid-stack-static class.
@@ -1786,7 +1786,7 @@ static setupDragIn(
    root?): void;
 ```
 
-Defined in: [gridstack.ts:2404](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L2404)
+Defined in: [gridstack.ts:2453](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L2453)
 
 call to setup dragging in from the outside (say toolbar), by specifying the class selection and options.
 Called during GridStack.init() as options, but can also be called directly (last param are used) in case the toolbar
@@ -1811,7 +1811,7 @@ is dynamically create and needs to be set later.
 protected triggerEvent(event, target): void;
 ```
 
-Defined in: [gridstack.ts:3293](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L3293)
+Defined in: [gridstack.ts:3342](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L3342)
 
 call given event callback on our main top-most grid (if we're nested)
 
@@ -1832,7 +1832,7 @@ call given event callback on our main top-most grid (if we're nested)
 update(els, opt): GridStack;
 ```
 
-Defined in: [gridstack.ts:1667](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1667)
+Defined in: [gridstack.ts:1691](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1691)
 
 Updates widget position/size and other info. This is used to change widget properties after creation.
 Can update position, size, content, and other widget properties.
@@ -1877,7 +1877,7 @@ grid.update('#my-widget', {
 updateOptions(o): GridStack;
 ```
 
-Defined in: [gridstack.ts:1599](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1599)
+Defined in: [gridstack.ts:1623](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1623)
 
 Updates the passed in options on the grid (similar to update(widget) for for the grid options).
 
@@ -1897,7 +1897,7 @@ Updates the passed in options on the grid (similar to update(widget) for for the
 willItFit(node): boolean;
 ```
 
-Defined in: [gridstack.ts:1933](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1933)
+Defined in: [gridstack.ts:1964](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L1964)
 
 Returns true if the height of the grid will be less than the vertical
 constraint. Always returns true if grid doesn't have height constraint.
@@ -1929,13 +1929,13 @@ if (grid.willItFit(newWidget)) {
 | <a id="_autocelllock"></a> `_autoCellLock?` | `protected` | \[`number`, `number`\] | `undefined` | - | [gridstack.ts:264](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L264) |
 | <a id="addremovecb"></a> `addRemoveCB?` | `static` | [`AddRemoveFcn`](#addremovefcn) | `undefined` | callback method use when new items|grids needs to be created or deleted, instead of the default item: <div class="grid-stack-item"><div class="grid-stack-item-content">w.content</div></div> grid: <div class="grid-stack">grid content...</div> add = true: the returned DOM element will then be converted to a GridItemHTMLElement using makeWidget()|GridStack:init(). add = false: the item will be removed from DOM (if not already done) grid = true|false for grid vs grid-items | [gridstack.ts:186](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L186) |
 | <a id="animationdelay"></a> `animationDelay` | `public` | `number` | `undefined` | time to wait for animation (if enabled) to be done so content sizing can happen | [gridstack.ts:229](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L229) |
-| <a id="el-4"></a> `el` | `public` | [`GridHTMLElement`](#gridhtmlelement) | `undefined` | the HTML element tied to this grid after it's been initialized | [gridstack.ts:287](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L287) |
+| <a id="el-4"></a> `el` | `public` | [`GridHTMLElement`](#gridhtmlelement) | `undefined` | the HTML element tied to this grid after it's been initialized | [gridstack.ts:289](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L289) |
 | <a id="engine"></a> `engine` | `public` | [`GridStackEngine`](#gridstackengine-2) | `undefined` | engine used to implement non DOM grid functionality | [gridstack.ts:223](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L223) |
 | <a id="engine-1"></a> `Engine` | `static` | *typeof* [`GridStackEngine`](#gridstackengine-2) | `GridStackEngine` | scoping so users can call new GridStack.Engine(12) for example | [gridstack.ts:211](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L211) |
 | <a id="engineclass"></a> `engineClass` | `static` | *typeof* [`GridStackEngine`](#gridstackengine-2) | `undefined` | - | [gridstack.ts:231](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L231) |
-| <a id="opts"></a> `opts` | `public` | [`GridStackOptions`](#gridstackoptions) | `{}` | grid options - public for classes to access, but use methods to modify! | [gridstack.ts:287](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L287) |
+| <a id="opts"></a> `opts` | `public` | [`GridStackOptions`](#gridstackoptions) | `{}` | grid options - public for classes to access, but use methods to modify! | [gridstack.ts:289](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L289) |
 | <a id="parentgridnode"></a> `parentGridNode?` | `public` | [`GridStackNode`](#gridstacknode-2) | `undefined` | point to a parent grid item if we're nested (inside a grid-item in between 2 Grids) | [gridstack.ts:226](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L226) |
-| <a id="prevheight"></a> `prevHeight?` | `protected` | `number` | `undefined` | - | [gridstack.ts:269](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L269) |
+| <a id="prevheight"></a> `prevHeight?` | `protected` | `number` | `undefined` | - | [gridstack.ts:271](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L271) |
 | <a id="rendercb"></a> `renderCB?` | `static` | [`RenderFcn`](#renderfcn) | `undefined` | callback to create the content of widgets so the app can control how to store and restore it By default this lib will do 'el.textContent = w.content' forcing text only support for avoiding potential XSS issues. | [gridstack.ts:197](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L197) |
 | <a id="resizetocontentcb"></a> `resizeToContentCB?` | `static` | [`ResizeToContentFcn`](#resizetocontentfcn) | `undefined` | callback to use for resizeToContent instead of the built in one | [gridstack.ts:203](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L203) |
 | <a id="resizetocontentparent"></a> `resizeToContentParent` | `static` | `string` | `'.grid-stack-item-content'` | parent class for sizing content. defaults to '.grid-stack-item-content' | [gridstack.ts:205](https://github.com/adumesny/gridstack.js/blob/master/src/gridstack.ts#L205) |
@@ -2870,7 +2870,7 @@ new Utils(): Utils;
 static addElStyles(el, styles): void;
 ```
 
-Defined in: [utils.ts:658](https://github.com/adumesny/gridstack.js/blob/master/src/utils.ts#L658)
+Defined in: [utils.ts:679](https://github.com/adumesny/gridstack.js/blob/master/src/utils.ts#L679)
 
 ###### Parameters
 
@@ -2889,7 +2889,7 @@ Defined in: [utils.ts:658](https://github.com/adumesny/gridstack.js/blob/master/
 static appendTo(el, parent): void;
 ```
 
-Defined in: [utils.ts:646](https://github.com/adumesny/gridstack.js/blob/master/src/utils.ts#L646)
+Defined in: [utils.ts:667](https://github.com/adumesny/gridstack.js/blob/master/src/utils.ts#L667)
 
 ###### Parameters
 
@@ -2968,7 +2968,7 @@ const overlap = Utils.areaIntercept(
 static canBeRotated(n): boolean;
 ```
 
-Defined in: [utils.ts:760](https://github.com/adumesny/gridstack.js/blob/master/src/utils.ts#L760)
+Defined in: [utils.ts:781](https://github.com/adumesny/gridstack.js/blob/master/src/utils.ts#L781)
 
 true if the item can be rotated (checking for prop, not space available)
 
@@ -3014,7 +3014,7 @@ single level clone, returning a new object with same top fields. This will share
 static cloneDeep<T>(obj): T;
 ```
 
-Defined in: [utils.ts:626](https://github.com/adumesny/gridstack.js/blob/master/src/utils.ts#L626)
+Defined in: [utils.ts:642](https://github.com/adumesny/gridstack.js/blob/master/src/utils.ts#L642)
 
 Recursive clone version that returns a full copy, checking for nested objects and arrays ONLY.
 Note: this will use as-is any key starting with double __ (and not copy inside) some lib have circular dependencies.
@@ -3041,7 +3041,7 @@ Note: this will use as-is any key starting with double __ (and not copy inside) 
 static cloneNode(el): HTMLElement;
 ```
 
-Defined in: [utils.ts:640](https://github.com/adumesny/gridstack.js/blob/master/src/utils.ts#L640)
+Defined in: [utils.ts:661](https://github.com/adumesny/gridstack.js/blob/master/src/utils.ts#L661)
 
 deep clone the given HTML node, removing the unique id field
 
@@ -3285,7 +3285,7 @@ const fromShadow = Utils.getElements('.item', shadowRoot);
 static getValuesFromTransformedElement(parent): DragTransform;
 ```
 
-Defined in: [utils.ts:720](https://github.com/adumesny/gridstack.js/blob/master/src/utils.ts#L720)
+Defined in: [utils.ts:741](https://github.com/adumesny/gridstack.js/blob/master/src/utils.ts#L741)
 
 defines an element that is used to get the offset and scale from grid transforms
 returns the scale and offsets from said element
@@ -3306,7 +3306,7 @@ returns the scale and offsets from said element
 static initEvent<T>(e, info): T;
 ```
 
-Defined in: [utils.ts:676](https://github.com/adumesny/gridstack.js/blob/master/src/utils.ts#L676)
+Defined in: [utils.ts:697](https://github.com/adumesny/gridstack.js/blob/master/src/utils.ts#L697)
 
 ###### Type Parameters
 
@@ -3358,6 +3358,26 @@ const overlaps = Utils.isIntercepted(
   {x: 1, y: 0, w: 2, h: 1}
 ); // true - they overlap
 ```
+
+##### isPlainObject()
+
+```ts
+protected static isPlainObject(obj): boolean;
+```
+
+Defined in: [utils.ts:632](https://github.com/adumesny/gridstack.js/blob/master/src/utils.ts#L632)
+
+true for plain `{}` objects (or Object.create(null)) - not arrays, Date, Map, Set or class instances
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `obj` | `unknown` |
+
+###### Returns
+
+`boolean`
 
 ##### isTouching()
 
@@ -3660,7 +3680,7 @@ static simulateMouseEvent(
    target?): void;
 ```
 
-Defined in: [utils.ts:693](https://github.com/adumesny/gridstack.js/blob/master/src/utils.ts#L693)
+Defined in: [utils.ts:714](https://github.com/adumesny/gridstack.js/blob/master/src/utils.ts#L714)
 
 copies the MouseEvent (or convert Touch) properties and sends it as another event to the given target
 
@@ -3715,7 +3735,7 @@ static swap(
    b): void;
 ```
 
-Defined in: [utils.ts:753](https://github.com/adumesny/gridstack.js/blob/master/src/utils.ts#L753)
+Defined in: [utils.ts:774](https://github.com/adumesny/gridstack.js/blob/master/src/utils.ts#L774)
 
 swap the given object 2 field values
 
@@ -4084,7 +4104,7 @@ Note: Use enable()/disable() methods to change state as other operations need to
 new DDDraggable(el, option): DDDraggable;
 ```
 
-Defined in: [dd-draggable.ts:93](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L93)
+Defined in: [dd-draggable.ts:97](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L97)
 
 ###### Parameters
 
@@ -4109,7 +4129,7 @@ Defined in: [dd-draggable.ts:93](https://github.com/adumesny/gridstack.js/blob/m
 protected _checkDropTarget(e): void;
 ```
 
-Defined in: [dd-draggable.ts:360](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L360)
+Defined in: [dd-draggable.ts:364](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L364)
 
 Which grid (or trash) we're over goes by how much of the item is over it rather than where the cursor is, which depends on
 where the item was grabbed (and can't get it above/below a sub-grid flush with its parent's edge, as both share that edge).
@@ -4134,7 +4154,7 @@ more of it over that one than ours (switchBy).
 destroy(): void;
 ```
 
-Defined in: [dd-draggable.ts:175](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L175)
+Defined in: [dd-draggable.ts:179](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L179)
 
 Destroy this drag & drop implementation and clean up resources.
 Removes all event handlers and clears internal state.
@@ -4153,7 +4173,7 @@ Removes all event handlers and clears internal state.
 disable(forDestroy): void;
 ```
 
-Defined in: [dd-draggable.ts:162](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L162)
+Defined in: [dd-draggable.ts:166](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L166)
 
 Disable this drag & drop implementation.
 Subclasses should override to perform additional cleanup.
@@ -4178,7 +4198,7 @@ Subclasses should override to perform additional cleanup.
 enable(): void;
 ```
 
-Defined in: [dd-draggable.ts:150](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L150)
+Defined in: [dd-draggable.ts:154](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L154)
 
 Enable this drag & drop implementation.
 Subclasses should override to perform additional setup.
@@ -4197,7 +4217,7 @@ Subclasses should override to perform additional setup.
 protected getAllHandles(): HTMLElement[];
 ```
 
-Defined in: [dd-draggable.ts:113](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L113)
+Defined in: [dd-draggable.ts:117](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L117)
 
 return all handles omitting other nested `.grid-stack-item` children (in case node.subGrid isn't set for some reason)
 
@@ -4211,7 +4231,7 @@ return all handles omitting other nested `.grid-stack-item` children (in case no
 off(event): void;
 ```
 
-Defined in: [dd-draggable.ts:146](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L146)
+Defined in: [dd-draggable.ts:150](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L150)
 
 Unregister an event callback for the specified event.
 
@@ -4235,7 +4255,7 @@ Unregister an event callback for the specified event.
 on(event, callback): void;
 ```
 
-Defined in: [dd-draggable.ts:142](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L142)
+Defined in: [dd-draggable.ts:146](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L146)
 
 Register an event callback for the specified event.
 
@@ -4260,7 +4280,7 @@ Register an event callback for the specified event.
 refreshHandles(): void;
 ```
 
-Defined in: [dd-draggable.ts:196](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L196)
+Defined in: [dd-draggable.ts:200](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L200)
 
 Re-scans the item element for drag-handle elements after delayed content (React portal,
 Angular component, etc.) has been rendered into the item.  Removes listeners from the
@@ -4304,7 +4324,7 @@ Result from the callback function, if any
 updateOption(opts): DDDraggable;
 ```
 
-Defined in: [dd-draggable.ts:185](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L185)
+Defined in: [dd-draggable.ts:189](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L189)
 
 Method to update the options and return the DD implementation
 
@@ -4326,11 +4346,11 @@ Method to update the options and return the DD implementation
 
 | Property | Modifier | Type | Default value | Description | Defined in |
 | ------ | ------ | ------ | ------ | ------ | ------ |
-| <a id="_autoscrollcontainer"></a> `_autoScrollContainer?` | `protected` | `HTMLElement` | `undefined` | - | [dd-draggable.ts:80](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L80) |
-| <a id="_autoscrollmaxspeed"></a> `_autoScrollMaxSpeed?` | `protected` | `number` | `undefined` | - | [dd-draggable.ts:81](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L81) |
-| <a id="autoscrollbandmin"></a> `autoScrollBandMin` | `static` | `number` | `30` | - | [dd-draggable.ts:85](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L85) |
-| <a id="el"></a> `el` | `public` | [`GridItemHTMLElement`](#griditemhtmlelement) | `undefined` | The HTML element being extended | [dd-draggable.ts:93](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L93) |
-| <a id="option"></a> `option` | `public` | [`DDDragOpt`](#dddragopt) | `{}` | The drag & drop options/configuration | [dd-draggable.ts:93](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L93) |
+| <a id="_autoscrollcontainer"></a> `_autoScrollContainer?` | `protected` | `HTMLElement` | `undefined` | - | [dd-draggable.ts:84](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L84) |
+| <a id="_autoscrollmaxspeed"></a> `_autoScrollMaxSpeed?` | `protected` | `number` | `undefined` | - | [dd-draggable.ts:85](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L85) |
+| <a id="autoscrollbandmin"></a> `autoScrollBandMin` | `static` | `number` | `30` | - | [dd-draggable.ts:89](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L89) |
+| <a id="el"></a> `el` | `public` | [`GridItemHTMLElement`](#griditemhtmlelement) | `undefined` | The HTML element being extended | [dd-draggable.ts:97](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L97) |
+| <a id="option"></a> `option` | `public` | [`DDDragOpt`](#dddragopt) | `{}` | The drag & drop options/configuration | [dd-draggable.ts:97](https://github.com/adumesny/gridstack.js/blob/master/src/dd-draggable.ts#L97) |
 
 ***
 

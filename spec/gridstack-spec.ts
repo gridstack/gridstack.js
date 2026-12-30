@@ -2423,6 +2423,70 @@ describe('gridstack >', () => {
         vi.useRealTimers();
       }
     });
+    it('should not resize when content changes in the same update() that turns sizeToContent off >', () => {
+      grid = GridStack.init({cellHeight: 50, children: [{id: 'a', content: 'one', sizeToContent: true}]});
+      sized = [];
+      grid.update(findEl('a'), {content: 'two', sizeToContent: false});
+      expect(sized).toEqual([]);
+      expect(findEl('a').classList.contains('size-to-content')).toBe(false);
+    });
+    describe('width tracking >', () => {
+      let observers: {onResize: () => void, disconnect: ReturnType<typeof vi.fn>}[];
+      const live = () => observers.filter(o => !o.disconnect.mock.calls.length);
+      const resizeTo = (width: number) => {
+        Object.defineProperty(grid.el, 'clientWidth', {value: width, configurable: true});
+        live().forEach(o => o.onResize());
+        vi.runAllTimers();
+      };
+      beforeEach(() => {
+        vi.useFakeTimers();
+        observers = [];
+        vi.stubGlobal('ResizeObserver', function(onResize: () => void) {
+          const o = {onResize, disconnect: vi.fn()};
+          observers.push(o);
+          return {observe: vi.fn(), disconnect: o.disconnect};
+        });
+      });
+      afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.useRealTimers();
+      });
+      it('should stop when update() turns off the last sizeToContent, and resume when on again >', () => {
+        grid = GridStack.init({cellHeight: 50, children: [{id: 'a', sizeToContent: true}, {id: 'b', sizeToContent: true}]});
+        expect(live().length).toBe(1);
+        resizeTo(800); // the width we'll have when it's re-attached
+        grid.update(findEl('a'), {sizeToContent: false});
+        expect(live().length).toBe(1); // 'b' still needs it
+        grid.update(findEl('b'), {sizeToContent: false});
+        expect(live().length).toBe(0);
+
+        grid.update(findEl('a'), {sizeToContent: true});
+        expect(live().length).toBe(1);
+        resizeTo(800); // browser calls it once on start: nothing changed, but must not eat the next real resize
+        sized = [];
+        resizeTo(400);
+        expect(sized).toEqual(['a']);
+      });
+      it('should stop when the last sizeToContent widget is removed >', () => {
+        grid = GridStack.init({cellHeight: 50, children: [{id: 'a'}, {id: 'b', sizeToContent: true}]});
+        expect(live().length).toBe(1);
+        grid.removeWidget(findEl('a'));
+        expect(live().length).toBe(1);
+        grid.removeWidget(findEl('b'));
+        expect(live().length).toBe(0);
+      });
+      it('should stop on removeAll() >', () => {
+        grid = GridStack.init({cellHeight: 50, children: [{id: 'a', sizeToContent: true}]});
+        expect(live().length).toBe(1);
+        grid.removeAll();
+        expect(live().length).toBe(0);
+      });
+      it('should keep tracking when something else needs it >', () => {
+        grid = GridStack.init({cellHeight: 'auto', children: [{id: 'a', sizeToContent: true}]});
+        grid.update(findEl('a'), {sizeToContent: false});
+        expect(live().length).toBe(1);
+      });
+    });
   });
 
   describe('updateOptions()', () => {
