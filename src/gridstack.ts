@@ -799,7 +799,6 @@ export class GridStack {
     const prevCB = GridStack.addRemoveCB;
     if (typeof (addRemove) === 'function') GridStack.addRemoveCB = addRemove as AddRemoveFcn;
 
-    const removed: GridStackNode[] = [];
     this.batchUpdate();
 
     // if we are loading from empty temporarily remove animation
@@ -815,8 +814,7 @@ export class GridStack {
         const item = Utils.find(items, n.id);
         if (!item) {
           if (GridStack.addRemoveCB) GridStack.addRemoveCB(this.el, n, false, false);
-          removed.push(n); // batch keep track
-          this.removeWidget(n.el!, true, false);
+          this.removeWidget(n.el!); // batch keeps track for the event
         }
       });
     }
@@ -865,7 +863,6 @@ export class GridStack {
     });
 
     delete this.engine._loading; // done loading
-    this.engine.removedNodes = removed;
     this.batchUpdate(false);
 
     // after commit, clear that flag

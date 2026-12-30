@@ -727,6 +727,21 @@ describe('gridstack >', () => {
       expect(grid.getGridItems()).toEqual([grid.engine.nodes[0].el]);
       expect(removed.length).toBe(2);
     });
+    it('should report every widget removed or added in a batch, and only those >', () => {
+      grid = GridStack.init({children: [{id: 'a'}, {id: 'b'}, {id: 'c'}]});
+      const el = (id: string) => grid.engine.nodes.find((n: GridStackNode) => n.id === id).el;
+      let events: string[] = [];
+      grid.on('added removed', (event: Event, nodes: GridStackNode[]) => { events.push(event.type + ' ' + nodes.map(n => n.id).sort()); });
+      const batch = (fcn: () => void) => { events = []; grid.batchUpdate(); fcn(); grid.batchUpdate(false); return events; };
+
+      // added and gone again by the end of the batch: nothing to report
+      expect(batch(() => { grid.addWidget({id: 'tmp'}); grid.removeWidget(el('tmp')); })).toEqual([]);
+      expect(batch(() => { grid.addWidget({id: 'd'}); grid.addWidget({id: 'tmp'}); grid.removeWidget(el('tmp')); })).toEqual(['added d']);
+      // load() removes what is missing from the new layout, on top of what was removed before
+      expect(batch(() => { grid.removeWidget(el('a')); grid.addWidget({id: 'tmp'}); grid.load([{id: 'b'}, {id: 'c'}, {id: 'e'}]); })).toEqual(['removed a,d', 'added e']);
+      expect(batch(() => { grid.removeWidget(el('b')); grid.addWidget({id: 'tmp'}); grid.removeAll(); grid.addWidget({id: 'f'}); })).toEqual(['removed b,c,e', 'added f']);
+      expect(grid.engine.nodes.map((n: GridStackNode) => n.id)).toEqual(['f']);
+    });
     it('should leave DOM behind in batch mode when asked to >', () => {
       grid = GridStack.init();
       grid.batchUpdate().removeAll(false).batchUpdate(false);
