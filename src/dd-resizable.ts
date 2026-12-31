@@ -319,9 +319,10 @@ export class DDResizable extends DDBaseImplement implements HTMLElementExtendOpt
   /** @internal constrain the size to the set min/max values */
   protected _constrainSize(oWidth: number, oHeight: number, moveLeft: boolean, moveUp: boolean): Size {
     const o = this.option;
-    const maxWidth = (moveLeft ? o.maxWidthMoveLeft : o.maxWidth) || Number.MAX_SAFE_INTEGER;
+    // limits are in the grid's own px, while the size given is what's on screen (css transform scale)
+    const maxWidth = ((moveLeft ? o.maxWidthMoveLeft : o.maxWidth) ?? 0) / this.rectScale.x || Number.MAX_SAFE_INTEGER;
     const minWidth = (o.minWidth ?? 0) / this.rectScale.x || oWidth;
-    const maxHeight = (moveUp ? o.maxHeightMoveUp : o.maxHeight) || Number.MAX_SAFE_INTEGER;
+    const maxHeight = ((moveUp ? o.maxHeightMoveUp : o.maxHeight) ?? 0) / this.rectScale.y || Number.MAX_SAFE_INTEGER;
     const minHeight = (o.minHeight ?? 0) / this.rectScale.y || oHeight;
     const width = Math.min(maxWidth, Math.max(minWidth, oWidth));
     const height = Math.min(maxHeight, Math.max(minHeight, oHeight));
