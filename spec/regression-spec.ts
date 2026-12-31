@@ -1129,6 +1129,7 @@ describe('regression >', () => {
 
   describe('R to rotate while dragging >', () => {
     afterEach(() => {
+      vi.restoreAllMocks();
       delete DDManager.mouseHandled;
       delete DDManager.dragElement;
       document.getElementById('gs-cont')?.remove();
@@ -1154,6 +1155,42 @@ describe('regression >', () => {
       expect(grid.opts.animate).toBe(true); // was turned off for good, so no more grid (or drop glide #3306) animation
       expect(grid.el.classList.contains('grid-stack-animate')).toBe(true);
       grid.destroy();
+    });
+
+    // what the probe reads in the grid for each css transform (jsdom has no layout): screen px = grid px / scale + offset
+    [
+      {name: 'no transform', xScale: 1, yScale: 1, xOffset: 0, yOffset: 0},
+      {name: 'scale(0.5, 0.8)', xScale: 2, yScale: 1.25, xOffset: 0, yOffset: 0},
+      {name: 'translate(150px, 90px)', xScale: 1, yScale: 1, xOffset: 150, yOffset: 90},
+      {name: 'translate(200px, 100px) scale(2)', xScale: 0.5, yScale: 0.5, xOffset: 200, yOffset: 100},
+    ].forEach(({name, ...t}) => {
+      it(`keeps the grabbed cell under the cursor: ${name}`, () => {
+        document.body.insertAdjacentHTML('afterbegin', '<div id="gs-cont"><div class="grid-stack"></div></div>');
+        const grid = GridStack.init({cellHeight: 50, float: true, children: [{id: 'a', x: 4, y: 2, w: 3, h: 2}]});
+        Object.defineProperty(grid.el, 'clientWidth', {value: 1200, configurable: true}); // 100px columns
+        vi.spyOn(Utils, 'getValuesFromTransformedElement').mockReturnValue(t);
+        const [a] = grid.engine.nodes;
+        const el = a.el as GridItemHTMLElement;
+        const screen = (x: number, y: number) => ({clientX: x / t.xScale + t.xOffset, clientY: y / t.yScale + t.yOffset});
+        el.getBoundingClientRect = () => {
+          const {clientX, clientY} = screen(a.x! * 100, a.y! * 50);
+          return new DOMRect(clientX, clientY, a.w! * 100 / t.xScale, a.h! * 50 / t.yScale);
+        };
+        const dd = el.ddElement!.ddDraggable!;
+        const handle = el.querySelector('.grid-stack-item-content') as HTMLElement;
+        const down = new MouseEvent('mousedown', {button: 0, bubbles: true, ...screen(630, 120)});
+        Object.defineProperty(down, 'target', {value: handle});
+        Object.defineProperty(down, 'currentTarget', {value: handle});
+        dd['_mouseDown'](down);
+        dd['_mouseMove'](new MouseEvent('mousemove', screen(650, 125))); // on the top right cell: 6,2
+
+        const move = vi.spyOn(dd as any, '_mouseMove').mockReturnValue(true); // follow-up move needs a real layout
+        dd['_keyEvent'](new KeyboardEvent('keydown', {key: 'r'}));
+        move.mockRestore(); // so _mouseUp() removes the real listener
+        expect([a.x, a.y, a.w, a.h]).toEqual([5, 0, 2, 3]); // 6,2 is still in it
+        dd['_mouseUp'](new MouseEvent('mouseup'));
+        grid.destroy();
+      });
     });
   });
 
