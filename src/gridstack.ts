@@ -194,7 +194,7 @@ export class GridStack {
    * callback to create the content of widgets so the app can control how to store and restore it
    * By default this lib will do 'el.textContent = w.content' forcing text only support for avoiding potential XSS issues.
    */
-  public static renderCB?: RenderFcn = (el: HTMLElement, w: GridStackNode) => { if (el && w?.content) el.textContent = w.content; };
+  public static renderCB?: RenderFcn = (el: HTMLElement, w: GridStackNode) => { if (el && (w?.content || w?.content === '')) el.textContent = w.content; };
 
   /** called after a widget has been updated (eg: load() into an existing list of children) so application can do extra work */
   public static updateCB?: (w: GridStackNode) => void;
@@ -529,6 +529,7 @@ export class GridStack {
           n.visibleObservable?.disconnect();
           delete n.visibleObservable;
           GridStack.renderCB!(cont, n);
+          if (n.subGrid?.el && n.subGrid.el.parentElement !== cont) cont.appendChild(n.subGrid.el); // restore any sub-grid back
           n.grid?.prepareDragDrop(n.el!);
         }});
         window.setTimeout(() => n.visibleObservable?.observe(el)); // wait until callee sets position attributes
@@ -1722,8 +1723,8 @@ export class GridStack {
       // check for content changing
       if (w.content !== undefined) {
         const itemContent = el.querySelector('.grid-stack-item-content') as HTMLElement;
+        n.content = w.content; // even if same text, as a lazyLoad item isn't rendered yet
         if (itemContent && itemContent.textContent !== w.content) {
-          n.content = w.content;
           GridStack.renderCB!(itemContent, w);
           checkSizeToContent = true;
           // restore any sub-grid back

@@ -1282,6 +1282,38 @@ describe('gridstack >', () => {
         expect(item.gridstackNode.maxH).toBe(2);
       });
     });
+    it('should clear the content with an empty string >', () => {
+      grid = GridStack.init({children: [{id: 'a', content: 'one'}, {id: 'b', content: 'one'}, {id: 'sub', subGridOpts: {children: [{content: 'kid'}]}}]});
+      const sub = findEl('sub');
+      const nested = sub.gridstackNode!.subGrid!.el;
+      grid.update(sub, {content: ''});
+      expect(sub.contains(nested)).toBe(true); // nested grid is kept
+
+      grid.update(findEl('a'), {content: ''});
+      expect(findEl('a').textContent).toBe('');
+      expect((grid.save() as GridStackWidget[]).find(w => w.id === 'a')!.content).toBeUndefined();
+
+      grid.load([{id: 'b', content: ''}], false);
+      expect(findEl('b').textContent).toBe('');
+    });
+    it('should use empty content for a lazyLoad item not visible yet >', () => {
+      const show: (() => void)[] = [];
+      vi.stubGlobal('IntersectionObserver', class {
+        constructor(cb: (entries: unknown[]) => void) { show.push(() => cb([{isIntersecting: true}])); }
+        observe() { /* no-op */ }
+        disconnect() { /* no-op */ }
+      });
+      try {
+        grid = GridStack.init({children: [{id: 'a', content: 'one', lazyLoad: true}, {id: 'sub', content: '', lazyLoad: true, subGridOpts: {children: [{content: 'kid'}]}}]});
+        const nested = findEl('sub').gridstackNode!.subGrid!.el;
+        grid.update(findEl('a'), {content: ''});
+        show.forEach(cb => cb());
+        expect(findEl('a').textContent).toBe('');
+        expect(findEl('sub').contains(nested)).toBe(true); // nested grid is kept
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
   });
 
   describe('grid.margin >', () => {
