@@ -365,6 +365,35 @@ describe('DD Integration Tests', () => {
       resizable.destroy();
     });
 
+    it('should apply the max size in a grid zoomed with a css transform scale', () => {
+      const origRect = Element.prototype.getBoundingClientRect;
+      // jsdom has no layout: scale(2, 4), so the 100x100px element shows as 200x400 on screen
+      Element.prototype.getBoundingClientRect = function(this: Element) {
+        const size = (this as HTMLElement).style?.zIndex === '-999999' ? 1000 : 100; // Utils.getValuesFromTransformedElement() 1000px probe
+        return new DOMRect(0, 0, size * 2, size * 4);
+      };
+      const resize = vi.fn();
+      const resizable = new DDResizable(element, {handles: 'se,nw', resize, maxWidth: 300, maxHeight: 250, maxWidthMoveLeft: 200, maxHeightMoveUp: 150});
+      const lastSize = () => resize.mock.calls[resize.mock.calls.length - 1][1].size;
+
+      try {
+        mouse('mousedown', 200, 400, element.querySelector('.ui-resizable-se')!);
+        mouse('mousemove', 400, 800); // twice as big, still under the max
+        expect(lastSize()).toEqual({width: 200, height: 200});
+        mouse('mousemove', 2000, 4000);
+        expect(lastSize()).toEqual({width: 300, height: 250});
+        mouse('mouseup', 2000, 4000);
+
+        mouse('mousedown', 0, 0, element.querySelector('.ui-resizable-nw')!);
+        mouse('mousemove', -2000, -4000);
+        expect(lastSize()).toEqual({width: 200, height: 150});
+        mouse('mouseup', -2000, -4000);
+      } finally {
+        Element.prototype.getBoundingClientRect = origRect;
+        resizable.destroy();
+      }
+    });
+
     it('should keep peer resize handles hidden during an active resize', () => {
       const peer = document.createElement('div') as GridItemHTMLElement;
       document.body.appendChild(peer);
