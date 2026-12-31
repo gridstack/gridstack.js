@@ -394,8 +394,10 @@ export class GridStackEngine {
     const wasColumnResize = this._inColumnResize;
     if (!wasColumnResize) this._inColumnResize = true; // faster addNode() and skip layout cache update
     const copyNodes = this.nodes;
-    // locked items never move, so seed them first as obstacles the others will lay out around
-    this.nodes = copyNodes.filter(n => n.locked);
+    // locked items never move, so seed them first as obstacles the others will lay out around...
+    // unless they no longer fit after a column change, then they have to flow like the others
+    const isFixed = (n: GridStackNode) => n.locked && n.x! + n.w! <= this.column;
+    this.nodes = copyNodes.filter(isFixed);
 
     // track the first cell that isn't taken yet: nothing can possibly start before it, so 'compact' scans from
     // there instead of re-scanning from 0 for every item (which made it O(n^3) on large grids)
@@ -410,7 +412,7 @@ export class GridStackEngine {
     this.nodes.forEach(fill); // locked ones
 
     copyNodes.forEach((n, index, list) => {
-      if (n.locked) return;
+      if (isFixed(n)) return;
       n.autoPosition = true;
       // 'list' flows right after the previous item, 'compact' may back-fill any earlier gap
       const after = layout === 'list' ? (index ? list[index - 1] : 0) : firstFree;
@@ -1239,7 +1241,7 @@ export class GridStackEngine {
           const n = nodes.find(n => n._id === cacheNode._id);
           if (n) {
             // still current, use cache info positions
-            if (!doCompact && !cacheNode.autoPosition) {
+            if ((!doCompact || n.locked) && !cacheNode.autoPosition) {
               n.x = cacheNode.x ?? n.x;
               n.y = cacheNode.y ?? n.y;
             }
@@ -1257,6 +1259,10 @@ export class GridStackEngine {
           // still current, use cache info positions
           if (doCompact) {
             n.w = cacheNode.w; // only w is used, and don't trim the list
+            if (n.locked) { // ...but locked items go back to their exact spot
+              n.x = cacheNode.x ?? n.x;
+              n.y = cacheNode.y ?? n.y;
+            }
             return;
           }
           if (cacheNode.autoPosition || isNaN(cacheNode.x!) || isNaN(cacheNode.y!)) {
@@ -1275,6 +1281,8 @@ export class GridStackEngine {
 
     // much simpler layout that just compacts
     if (doCompact) {
+      // locked items we just restored aren't re-added by compact(), so flag them ourselves
+      this.nodes.forEach(n => { if (n.locked && !Utils.samePos(n, n._orig!)) n._dirty = true; });
       this.compact(doCompact, false);
     } else {
       // ...and add any extra non-cached ones

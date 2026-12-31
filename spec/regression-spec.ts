@@ -2342,4 +2342,50 @@ describe('regression >', () => {
       expect(accepts(makeDragged(4, 3))).toBe(false);
     });
   });
+
+  describe("locked items with a 'list' or 'compact' column change >", () => {
+    let grid: GridStack;
+    beforeEach(() => {
+      document.body.insertAdjacentHTML('afterbegin', gridstackEmptyHTML);
+    });
+    afterEach(() => {
+      document.body.removeChild(document.getElementById('gs-cont'));
+    });
+
+    const children = [
+      {id: 'a', x: 0, y: 0, w: 3, h: 2, locked: true},
+      {id: 'b', x: 4, y: 0, w: 4, h: 1},
+      {id: 'c', x: 10, y: 0, w: 2, h: 1, locked: true},
+    ];
+    /** what the DOM shows as [x, y, w, h] */
+    const pos = (id: string): number[] => {
+      const el = grid.el.querySelector(`[gs-id="${id}"]`);
+      return ['gs-x', 'gs-y', 'gs-w', 'gs-h'].map((attr, i) => Number(el.getAttribute(attr) ?? (i < 2 ? 0 : 1)));
+    };
+
+    (['list', 'compact'] as const).forEach(layout => {
+      it(`fits them in fewer columns and restores them with ${layout}`, () => {
+        grid = GridStack.init({column: 12, cellHeight: 50, children});
+        grid.column(1, layout);
+        expect(pos('a')).toEqual([0, 0, 1, 2]);
+        const rows = [pos('b'), pos('c')];
+        rows.forEach(([x, , w]) => expect([x, w]).toEqual([0, 1]));
+        expect(rows.map(([, y]) => y).sort()).toEqual([2, 3]);
+
+        grid.column(12, layout);
+        expect(pos('a')).toEqual([0, 0, 3, 2]);
+        expect(pos('c')).toEqual([10, 0, 2, 1]);
+      });
+
+      it(`leaves them in place when they still fit with ${layout}`, () => {
+        grid = GridStack.init({column: 12, cellHeight: 50, float: true, children: [
+          {id: 'a', x: 1, y: 3, w: 2, h: 1, locked: true},
+          {id: 'b', x: 6, y: 0, w: 4, h: 1},
+        ]});
+        grid.column(4, layout);
+        expect(pos('a')).toEqual([1, 3, 2, 1]);
+        expect(pos('b')).toEqual([0, 0, 4, 1]);
+      });
+    });
+  });
 });
