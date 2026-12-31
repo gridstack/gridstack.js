@@ -1700,6 +1700,18 @@ describe('gridstack >', () => {
       grid.rotate(findEl('gsItem1'));
       expect(size()).toEqual({w: 2, h: 4, minW: undefined, minH: undefined, maxW: 3, maxH: undefined});
     });
+    it('should rotate around the given pixel whatever the cellHeight unit >', () => {
+      ['80px', '2cm'].forEach(cellHeight => { // top: 100 below is in the 2nd row for both
+        grid = GridStack.init({cellHeight, float: true, children: [{id: 'pivot', x: 4, y: 4, w: 3, h: 2}]});
+        Object.defineProperty(grid.el, 'clientWidth', {value: 1200, configurable: true}); // 100px columns
+        const n = grid.engine.nodes.find((n: GridStackNode) => n.id === 'pivot');
+
+        grid.rotate(n.el, {left: 250, top: 100}); // on the last cell, which stays at 6,5
+        expect({cellHeight, x: n.x, y: n.y, w: n.w, h: n.h}).toEqual({cellHeight, x: 6, y: 3, w: 2, h: 3});
+        grid.removeWidget(n.el);
+        grid.destroy(false);
+      });
+    });
     it('should not rotate a locked/no-resize item >', () => {
       grid = GridStack.init({cellHeight: 80});
       grid.update(findEl('gsItem1'), {noResize: true});
