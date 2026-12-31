@@ -539,11 +539,13 @@ export class DDDraggable extends DDBaseImplement implements HTMLElementExtendOpt
       if (!Utils.canBeRotated(n)) return;
       n._origRotate = n._origRotate || { ...n._orig }; // store the real orig size in case we Esc after doing rotation
       delete n._moving; // force rotate to happen (move waits for >50% coverage otherwise)
+      // from screen px (off by our containing block position under a css transform) to the grid's own px
+      const { xScale, yScale, xOffset, yOffset } = this.dragTransform;
       const animate = grid.opts.animate; // setAnimation(false) changes it, so setAnimation() alone would leave it off for good
       grid.setAnimation(false) // immediate rotate so _getDragOffset() gets the right dom size below
         .rotate(n.el!, {
-          top: -this.dragOffset.offsetTop,
-          left: -this.dragOffset.offsetX
+          top: (-this.dragOffset.offsetTop - yOffset) * yScale,
+          left: (-this.dragOffset.offsetX + (this.option.rtl ? xOffset : -xOffset)) * xScale
         })
         .setAnimation(animate);
       n._moving = true;
