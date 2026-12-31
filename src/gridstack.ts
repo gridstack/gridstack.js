@@ -1892,7 +1892,7 @@ export class GridStack {
       // if given an offset, adjust x/y by column/row bounds when user presses 'r' during dragging
       if (relative) {
         const pivotX = relative.left > 0 ? Math.floor(relative.left / this.cellWidth()) : 0;
-        const pivotY = relative.top > 0 ? Math.floor(relative.top / (this.opts.cellHeight as number)) : 0;
+        const pivotY = relative.top > 0 ? Math.floor(relative.top / this.getCellHeight(true)) : 0;
         rot.x = n!.x! + pivotX - (n!.h! - (pivotY+1));
         rot.y = (n!.y! + pivotY) - pivotX;
       }
