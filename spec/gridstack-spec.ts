@@ -2143,6 +2143,23 @@ describe('gridstack >', () => {
       grid.off('added enable dragstart');
       expect((grid as any)._gsEventHandler.enable).toBe(undefined);
     });
+    it('should send change for items moved by batch update(), load(), column() or after an update() >', () => {
+      const changed = (fcn: (el: (id: string) => HTMLElement) => void) => {
+        grid = GridStack.init({children: [{id: 'a', x: 0, y: 0, w: 2, h: 2}, {id: 'b', x: 0, y: 2, w: 2, h: 2}]});
+        const events: string[] = [];
+        grid.on('change', (event: Event, nodes: GridStackNode[]) => { events.push(nodes.map(n => `${n.id}:${n.x},${n.y},${n.w}x${n.h}`).join(' ')); });
+        fcn(id => find(id).el!);
+        grid.removeAll().destroy(false);
+        return events;
+      };
+      expect(changed(el => grid.batchUpdate().update(el('b'), {x: 4}).batchUpdate(false))).toEqual(['b:4,0,2x2']);
+      expect(changed(() => grid.load([{id: 'a', x: 0, y: 0, w: 2, h: 2}, {id: 'b', x: 4, y: 0, w: 2, h: 2}]))).toEqual(['b:4,0,2x2']);
+      expect(changed(() => grid.column(6))).toEqual(['a:0,0,1x2 b:0,2,1x2']);
+      // b is updated first, then moves up when a is removed
+      expect(changed(el => grid.update(el('b'), {h: 1}).removeWidget(el('a')))).toEqual(['b:0,2,2x1', 'b:0,0,2x1']);
+      // nothing moved
+      expect(changed(() => grid.load(grid.save() as GridStackWidget[]))).toEqual([]);
+    });
 
   });
 

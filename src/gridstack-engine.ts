@@ -669,7 +669,8 @@ export class GridStackEngine {
   public getDirtyNodes(verify?: boolean): GridStackNode[] {
     // compare original x,y,w,h instead as _dirty can be a temporary state
     if (verify) {
-      return this.nodes.filter(n => n._dirty && n._orig && !Utils.samePos(n, n._orig));
+      // no _orig to compare with (cleared by update() and column()): go by _dirty
+      return this.nodes.filter(n => n._dirty && !(n._orig && Utils.samePos(n, n._orig)));
     }
     return this.nodes.filter(n => n._dirty);
   }
