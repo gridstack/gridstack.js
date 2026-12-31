@@ -2143,7 +2143,22 @@ describe('gridstack >', () => {
       grid.off('added enable dragstart');
       expect((grid as any)._gsEventHandler.enable).toBe(undefined);
     });
+    it('should send change for every widget that moved, however it did >', () => {
+      grid = GridStack.init({cellHeight: 50, auto: false, children: [{id: 'a', x: 0, y: 0, w: 4}, {id: 'b', x: 0, y: 1, w: 4}]});
+      let events: string[] = [];
+      grid.on('change', (event: Event, nodes: GridStackNode[]) => { events.push(nodes.map(n => `${n.id}:${n.x},${n.y},${n.w}`).sort().join(' ')); });
+      const changes = (fcn: () => void) => { events = []; fcn(); return events; };
 
+      expect(changes(() => { grid.batchUpdate(); grid.update(findEl('b'), {x: 5}); grid.batchUpdate(false); })).toEqual(['b:5,0,4']);
+      expect(changes(() => grid.column(6))).toEqual(['a:0,0,2 b:3,0,2']);
+      expect(changes(() => grid.column(12))).toEqual(['a:0,0,4 b:5,0,4']);
+      expect(changes(() => grid.load([{id: 'a', x: 0, y: 0, w: 4}, {id: 'b', x: 0, y: 1, w: 4}]))).toEqual(['b:0,1,4']);
+      expect(changes(() => grid.update(findEl('b'), {w: 3}))).toEqual(['b:0,1,3']);
+      expect(changes(() => grid.removeWidget(findEl('a')))).toEqual(['b:0,0,3']); // moves up, right after its own update()
+
+      // nothing moved
+      expect(changes(() => { grid.load(grid.save() as GridStackWidget[]); grid.update(findEl('b'), {x: 0, content: 'new'}); grid.column(12); })).toEqual([]);
+    });
   });
 
   describe('save & load >', () => {
