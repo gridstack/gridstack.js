@@ -2073,6 +2073,35 @@ describe('regression >', () => {
       grid.column(12);
       expect(layout()).toBe('a@8,1'); // no cached 12 column layout to go back to: scaled up
     });
+
+    ['', ' gs-auto-position="false"'].forEach(autoAttr => {
+      it(`auto-places a DOM item whose x is missing at a breakpoint (${autoAttr || 'implicit'})`, () => {
+        grid = fromDOM([
+          '<div class="grid-stack-item" gs-id="0" gs-x="0" gs-y="0" gs-w="6"><div class="grid-stack-item-content"></div></div>',
+          `<div class="grid-stack-item" gs-id="1" gs-y="3" gs-w="6"${autoAttr}><div class="grid-stack-item-content"></div></div>`,
+          '<div class="grid-stack-item" gs-id="2" gs-x="0" gs-y="5" gs-w="6"><div class="grid-stack-item-content"></div></div>',
+        ].join(''), {
+          mode: 'float',
+          columnOpts: {breakpointForWindow: true, breakpoints: [{w: 10000, c: 1, layout: 'moveScale'}]},
+        });
+        expect(grid.getColumn()).toBe(1);
+        expect(layout()).toBe('0@0,0 1@0,1 2@0,5');
+        grid.column(12);
+        expect(layout()).toBe('0@0,0 1@6,0 2@0,5');
+        expect(grid.engine.nodes.find(n => n.id === '1')?.w).toBe(6);
+      });
+    });
+
+    ['gs-x="0"', ''].forEach(attrs => {
+      it(`keeps auto-placement for a single DOM item with missing coordinates (${attrs || 'both'})`, () => {
+        grid = fromDOM(`<div class="grid-stack-item" gs-id="0" gs-w="6" ${attrs}><div class="grid-stack-item-content"></div></div>`, {
+          mode: 'float',
+          columnOpts: {breakpointForWindow: true, breakpoints: [{w: 10000, c: 1, layout: 'moveScale'}]},
+        });
+        expect(grid.getColumn()).toBe(1);
+        expect(layout()).toBe('0@0,0');
+      });
+    });
   });
 
   describe('3173 update() called on the parent grid for a nested item >', () => {
