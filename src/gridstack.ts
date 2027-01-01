@@ -406,6 +406,7 @@ export class GridStack {
       // read them all first, so a layout wider than us (ex: we start at a breakpoint) is laid out as a whole like load() does #3192
       const nodes = this.getGridItems().map(el => {
         const n: GridStackNode = {...this._readAttr(el), el};
+        if (n.x === undefined || n.y === undefined) n.autoPosition = true; // preserve prepareNode's implicit auto-position before fitting
         n.w = n.w || n.minW || 1; n.h = n.h || n.minH || 1; // sizes are needed to lay them out (same as load())
         return n;
       });
